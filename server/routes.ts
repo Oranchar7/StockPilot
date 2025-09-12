@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { insertSubmissionSchema } from "@shared/schema";
 import { StockAnalysisService } from "./services/stockAnalysis";
 import { ReportGeneratorService } from "./services/reportGenerator";
-import { EmailService } from "./services/emailService";
+import { EmailService, testGmailSending } from "./services/emailService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const stockAnalysisService = new StockAnalysisService();
@@ -116,6 +116,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test Gmail sending
+  app.post("/api/test-gmail", async (req, res) => {
+    try {
+      console.log('Gmail test endpoint called');
+      await testGmailSending();
+      res.json({
+        success: true,
+        message: "Test email sent! Check your Gmail inbox."
+      });
+    } catch (error) {
+      console.error('Gmail test failed:', error);
+      res.status(500).json({
+        success: false,
+        error: "Gmail test failed. Check your credentials and app password."
+      });
+    }
+  });
+
   // Health check endpoint
   app.get("/api/health", (req, res) => {
     res.json({ 
@@ -124,7 +142,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       services: {
         database: !!process.env.DATABASE_URL,
         openai: !!process.env.OPENAI_API_KEY,
-        sendgrid: !!process.env.SENDGRID_API_KEY
+        gmail: !!process.env.GMAIL_USER && !!process.env.GMAIL_PASS
       }
     });
   });
