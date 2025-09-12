@@ -62,6 +62,10 @@ export class DbStorage implements IStorage {
     const id = randomUUID();
     const newSubmission: Submission = { 
       ...submission, 
+      stock1: submission.stock1 || null,
+      stock2: submission.stock2 || null,
+      stock3: submission.stock3 || null,
+      mainStock: submission.mainStock || null,
       id, 
       submissionTimestamp: new Date() 
     };
@@ -93,7 +97,8 @@ export class DbStorage implements IStorage {
   async createReport(report: InsertReport): Promise<Report> {
     const id = randomUUID();
     const newReport: Report = { 
-      ...report, 
+      ...report,
+      emailSent: report.emailSent ?? false,
       id, 
       createdAt: new Date() 
     };
@@ -144,7 +149,11 @@ export class MemStorage implements IStorage {
   async createSubmission(submission: InsertSubmission): Promise<Submission> {
     const id = randomUUID();
     const newSubmission: Submission = { 
-      ...submission, 
+      ...submission,
+      stock1: submission.stock1 || null,
+      stock2: submission.stock2 || null,
+      stock3: submission.stock3 || null,
+      mainStock: submission.mainStock || null,
       id, 
       submissionTimestamp: new Date() 
     };
@@ -174,7 +183,8 @@ export class MemStorage implements IStorage {
   async createReport(report: InsertReport): Promise<Report> {
     const id = randomUUID();
     const newReport: Report = { 
-      ...report, 
+      ...report,
+      emailSent: report.emailSent ?? false,
       id, 
       createdAt: new Date() 
     };
