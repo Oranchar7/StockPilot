@@ -58,30 +58,43 @@ export class ReportGeneratorService {
         break;
     }
 
-    // Calculate actual stock allocations based on recommendations
-    let totalStockAllocation = 0;
-    let unusedAllocation = 0;
+    // Calculate desired stock allocation based on recommendations
+    let desiredStockAllocation = 0;
 
     for (const analysis of stockAnalyses) {
       if (analysis.recommendation.action === 'Buy') {
-        totalStockAllocation += 10; // Max 10% per stock
+        desiredStockAllocation += 10; // 10% per Buy stock
       } else if (analysis.recommendation.action === 'Hold') {
-        totalStockAllocation += 5; // Optional allocation
+        desiredStockAllocation += 5; // 5% per Hold stock
       }
       // Avoid = 0% allocation
     }
 
-    // Limit total stock allocation to available portions
+    // Get available stock allocation buckets
     const maxStockAllocation = allocation.blueChip + allocation.growth + allocation.dividend;
-    if (totalStockAllocation > maxStockAllocation) {
-      unusedAllocation = totalStockAllocation - maxStockAllocation;
-      totalStockAllocation = maxStockAllocation;
-    } else if (totalStockAllocation < maxStockAllocation) {
-      unusedAllocation = maxStockAllocation - totalStockAllocation;
+    
+    // Clamp desired allocation to available bucket space
+    const actualStockAllocation = Math.min(desiredStockAllocation, maxStockAllocation);
+    
+    // Calculate scaling factor if we need to reduce stock buckets proportionally
+    if (actualStockAllocation < maxStockAllocation) {
+      const scaleFactor = actualStockAllocation / maxStockAllocation;
+      
+      // Scale down the stock allocations proportionally
+      const scaledBlueChip = Math.floor(allocation.blueChip * scaleFactor);
+      const scaledGrowth = Math.floor(allocation.growth * scaleFactor);
+      const scaledDividend = Math.floor(allocation.dividend * scaleFactor);
+      
+      // Calculate the exact unused allocation including rounding
+      const totalScaledStock = scaledBlueChip + scaledGrowth + scaledDividend;
+      const unusedStockAllocation = maxStockAllocation - totalScaledStock;
+      
+      // Apply the scaled values
+      allocation.blueChip = scaledBlueChip;
+      allocation.growth = scaledGrowth;
+      allocation.dividend = scaledDividend;
+      allocation.vtax += unusedStockAllocation;
     }
-
-    // Flow unused allocation to VTAX
-    allocation.vtax += unusedAllocation;
 
     return allocation;
   }
