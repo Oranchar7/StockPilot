@@ -1,0 +1,70 @@
+import { sql } from "drizzle-orm";
+import { pgTable, text, varchar, timestamp, jsonb, boolean } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+});
+
+export const submissions = pgTable("submissions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull(),
+  ownsStocks: boolean("owns_stocks").notNull(),
+  stock1: text("stock1"),
+  stock2: text("stock2"),
+  stock3: text("stock3"),
+  mainStock: text("main_stock"),
+  riskTolerance: text("risk_tolerance").notNull(),
+  submissionTimestamp: timestamp("submission_timestamp").defaultNow().notNull(),
+});
+
+export const stockAnalyses = pgTable("stock_analyses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  symbol: text("symbol").notNull(),
+  grade: text("grade").notNull(),
+  technicalAnalysis: jsonb("technical_analysis").notNull(),
+  fundamentals: jsonb("fundamentals").notNull(),
+  recommendation: text("recommendation").notNull(),
+  reasoning: text("reasoning").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const reports = pgTable("reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  submissionId: varchar("submission_id").references(() => submissions.id).notNull(),
+  reportContent: jsonb("report_content").notNull(),
+  emailSent: boolean("email_sent").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertUserSchema = createInsertSchema(users).pick({
+  username: true,
+  password: true,
+});
+
+export const insertSubmissionSchema = createInsertSchema(submissions).omit({
+  id: true,
+  submissionTimestamp: true,
+});
+
+export const insertStockAnalysisSchema = createInsertSchema(stockAnalyses).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertReportSchema = createInsertSchema(reports).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
+export type Submission = typeof submissions.$inferSelect;
+export type InsertStockAnalysis = z.infer<typeof insertStockAnalysisSchema>;
+export type StockAnalysis = typeof stockAnalyses.$inferSelect;
+export type InsertReport = z.infer<typeof insertReportSchema>;
+export type Report = typeof reports.$inferSelect;

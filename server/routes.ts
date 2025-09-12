@@ -1,0 +1,134 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertSubmissionSchema } from "@shared/schema";
+import { StockAnalysisService } from "./services/stockAnalysis";
+import { ReportGeneratorService } from "./services/reportGenerator";
+import { EmailService } from "./services/emailService";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  const stockAnalysisService = new StockAnalysisService();
+  const reportGeneratorService = new ReportGeneratorService();
+  const emailService = new EmailService();
+
+  // Submit portfolio form and generate report
+  app.post("/api/submit-portfolio", async (req, res) => {
+    try {
+      // Validate request body
+      const validatedData = insertSubmissionSchema.parse(req.body);
+      
+      // Create submission record
+      const submission = await storage.createSubmission(validatedData);
+      
+      // Collect all stocks for analysis
+      const stocks: string[] = [];
+      if (validatedData.stock1) stocks.push(validatedData.stock1);
+      if (validatedData.stock2) stocks.push(validatedData.stock2);
+      if (validatedData.stock3) stocks.push(validatedData.stock3);
+      
+      // If no stocks owned, use default recommendations
+      if (!validatedData.ownsStocks || stocks.length === 0) {
+        stocks.push('AAPL'); // Default analysis
+      }
+      
+      // Analyze all stocks
+      const stockAnalyses = await Promise.all(
+        stocks.map(symbol => stockAnalysisService.analyzeStock(symbol.toUpperCase()))
+      );
+      
+      // Store stock analyses
+      await Promise.all(
+        stockAnalyses.map(analysis => 
+          storage.createStockAnalysis({
+            symbol: analysis.symbol,
+            grade: analysis.grade.grade,
+            technicalAnalysis: analysis.technicalAnalysis,
+            fundamentals: analysis.fundamentals,
+            recommendation: analysis.recommendation.action,
+            reasoning: analysis.recommendation.reasoning
+          })
+        )
+      );
+      
+      // Generate personalized report
+      const personalizedReport = await reportGeneratorService.generatePersonalizedReport(
+        submission,
+        stockAnalyses
+      );
+      
+      // Create report record
+      const report = await storage.createReport({
+        submissionId: submission.id,
+        reportContent: personalizedReport,
+        emailSent: false
+      });
+      
+      // Send email
+      const emailSent = await emailService.sendReport(personalizedReport);
+      
+      // Update email status
+      await storage.updateReportEmailStatus(report.id, emailSent);
+      
+      res.json({
+        success: true,
+        submissionId: submission.id,
+        reportId: report.id,
+        emailSent,
+        message: emailSent 
+          ? "Your personalized report has been emailed to you!" 
+          : "Report generated successfully, but email delivery failed. Please contact support."
+      });
+      
+    } catch (error) {
+      console.error('Portfolio submission error:', error);
+      res.status(400).json({
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to process portfolio submission"
+      });
+    }
+  });
+
+  // Get report by ID (for debugging/admin)
+  app.get("/api/reports/:id", async (req, res) => {
+    try {
+      const report = await storage.getReport(req.params.id);
+      if (!report) {
+        return res.status(404).json({ error: "Report not found" });
+      }
+      res.json(report);
+    } catch (error) {
+      console.error('Get report error:', error);
+      res.status(500).json({ error: "Failed to fetch report" });
+    }
+  });
+
+  // Get submission by ID (for debugging/admin)
+  app.get("/api/submissions/:id", async (req, res) => {
+    try {
+      const submission = await storage.getSubmission(req.params.id);
+      if (!submission) {
+        return res.status(404).json({ error: "Submission not found" });
+      }
+      res.json(submission);
+    } catch (error) {
+      console.error('Get submission error:', error);
+      res.status(500).json({ error: "Failed to fetch submission" });
+    }
+  });
+
+  // Health check endpoint
+  app.get("/api/health", (req, res) => {
+    res.json({ 
+      status: "healthy",
+      timestamp: new Date().toISOString(),
+      services: {
+        database: !!process.env.DATABASE_URL,
+        openai: !!process.env.OPENAI_API_KEY,
+        sendgrid: !!process.env.SENDGRID_API_KEY
+      }
+    });
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

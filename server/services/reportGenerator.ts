@@ -1,0 +1,180 @@
+import OpenAI from "openai";
+import type { Submission, StockAnalysis } from "@shared/schema";
+import type { CompleteStockAnalysis } from "./stockAnalysis";
+
+// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+const openai = new OpenAI({ 
+  apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_KEY || "default_key"
+});
+
+export interface PortfolioAllocation {
+  vtax: number;
+  sp500: number;
+  blueChip: number;
+  growth: number;
+  dividend: number;
+}
+
+export interface PersonalizedReport {
+  prospect: {
+    email: string;
+    mainStock: string;
+  };
+  stockAnalysis: CompleteStockAnalysis;
+  portfolioAllocation: PortfolioAllocation;
+  vtaxBenefits: string;
+  sp500Benefits: string;
+  summary: string;
+  nextSteps: string[];
+  disclaimer: string;
+}
+
+export class ReportGeneratorService {
+  generatePortfolioAllocation(
+    riskTolerance: string, 
+    stockAnalyses: CompleteStockAnalysis[]
+  ): PortfolioAllocation {
+    // Base allocation (Conservative)
+    let allocation: PortfolioAllocation = {
+      vtax: 50,
+      sp500: 20,
+      blueChip: 10,
+      growth: 10,
+      dividend: 10
+    };
+
+    // Apply risk tolerance adjustments
+    switch (riskTolerance) {
+      case 'moderate':
+        // Dividend +10% (from S&P 500, reducing it by 10%)
+        allocation.sp500 -= 10;
+        allocation.dividend += 10;
+        break;
+      case 'aggressive':
+        // Remove S&P 500 (0%), allocate +10% Growth +10% Dividend
+        allocation.sp500 = 0;
+        allocation.growth += 10;
+        allocation.dividend += 10;
+        break;
+    }
+
+    // Calculate actual stock allocations based on recommendations
+    let totalStockAllocation = 0;
+    let unusedAllocation = 0;
+
+    for (const analysis of stockAnalyses) {
+      if (analysis.recommendation.action === 'Buy') {
+        totalStockAllocation += 10; // Max 10% per stock
+      } else if (analysis.recommendation.action === 'Hold') {
+        totalStockAllocation += 5; // Optional allocation
+      }
+      // Avoid = 0% allocation
+    }
+
+    // Limit total stock allocation to available portions
+    const maxStockAllocation = allocation.blueChip + allocation.growth + allocation.dividend;
+    if (totalStockAllocation > maxStockAllocation) {
+      unusedAllocation = totalStockAllocation - maxStockAllocation;
+      totalStockAllocation = maxStockAllocation;
+    } else if (totalStockAllocation < maxStockAllocation) {
+      unusedAllocation = maxStockAllocation - totalStockAllocation;
+    }
+
+    // Flow unused allocation to VTAX
+    allocation.vtax += unusedAllocation;
+
+    return allocation;
+  }
+
+  async generatePersonalizedReport(
+    submission: Submission, 
+    stockAnalyses: CompleteStockAnalysis[]
+  ): Promise<PersonalizedReport> {
+    try {
+      const mainStock = submission.mainStock || submission.stock1 || '';
+      const mainAnalysis = stockAnalyses.find(a => a.symbol === mainStock) || stockAnalyses[0];
+      
+      if (!mainAnalysis) {
+        throw new Error('No stock analysis available');
+      }
+
+      const portfolioAllocation = this.generatePortfolioAllocation(
+        submission.riskTolerance, 
+        stockAnalyses
+      );
+
+      const prompt = `
+        Generate a personalized investment report for a ${submission.riskTolerance} risk tolerance investor. 
+        Main stock focus: ${mainStock}
+        
+        Stock analysis summary:
+        - Grade: ${mainAnalysis.grade.grade}
+        - Recommendation: ${mainAnalysis.recommendation.action}
+        - Technical trend: ${mainAnalysis.technicalAnalysis.trend}
+        
+        Portfolio allocation:
+        - VTAX: ${portfolioAllocation.vtax}%
+        - S&P 500: ${portfolioAllocation.sp500}%
+        - Blue Chip: ${portfolioAllocation.blueChip}%
+        - Growth: ${portfolioAllocation.growth}%
+        - Dividend: ${portfolioAllocation.dividend}%
+        
+        Generate content for:
+        1. VTAX benefits (one sentence)
+        2. S&P 500 benefits (one sentence)
+        3. Summary paragraph for beginners
+        4. Next steps (3-4 actionable items)
+        
+        Respond in JSON format:
+        {
+          "vtaxBenefits": "one sentence about VTAX benefits",
+          "sp500Benefits": "one sentence about S&P 500 benefits", 
+          "summary": "beginner-friendly summary paragraph",
+          "nextSteps": ["actionable step 1", "actionable step 2", "actionable step 3"]
+        }
+        
+        Use encouraging, clear language suitable for beginners. Be specific and actionable.
+      `;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5",
+        messages: [
+          {
+            role: "system",
+            content: "You are a friendly financial advisor writing for beginners. Use clear, encouraging language and provide specific, actionable advice."
+          },
+          {
+            role: "user",
+            content: prompt
+          }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.7
+      });
+
+      const generatedContent = JSON.parse(response.choices[0].message.content || '{}');
+
+      return {
+        prospect: {
+          email: submission.email,
+          mainStock: mainStock
+        },
+        stockAnalysis: mainAnalysis,
+        portfolioAllocation,
+        vtaxBenefits: generatedContent.vtaxBenefits || "VTAX provides broad market diversification with low fees, reducing risk while maintaining growth potential.",
+        sp500Benefits: generatedContent.sp500Benefits || "S&P 500 offers exposure to America's largest companies with a proven long-term track record.",
+        summary: generatedContent.summary || "Based on your portfolio and risk tolerance, we recommend a balanced approach combining safe diversified funds with targeted stock investments.",
+        nextSteps: generatedContent.nextSteps || [
+          "Review your current portfolio allocation",
+          "Consider rebalancing based on recommendations",
+          "Set up regular investment schedule",
+          "Monitor performance quarterly"
+        ],
+        disclaimer: "Past performance is not a guarantee of future results. This analysis is for educational purposes only and should not be considered as financial advice. Please consult with a licensed financial advisor before making investment decisions."
+      };
+    } catch (error) {
+      console.error('Report generation error:', error);
+      throw new Error('Failed to generate personalized report');
+    }
+  }
+}
