@@ -90,18 +90,19 @@ export class ReportGeneratorService {
     submission: Submission, 
     stockAnalyses: CompleteStockAnalysis[]
   ): Promise<PersonalizedReport> {
-    try {
-      const mainStock = submission.mainStock || submission.stock1 || '';
-      const mainAnalysis = stockAnalyses.find(a => a.symbol === mainStock) || stockAnalyses[0];
-      
-      if (!mainAnalysis) {
-        throw new Error('No stock analysis available');
-      }
+    const mainStock = submission.mainStock || submission.stock1 || '';
+    const mainAnalysis = stockAnalyses.find(a => a.symbol === mainStock) || stockAnalyses[0];
+    
+    if (!mainAnalysis) {
+      throw new Error('No stock analysis available');
+    }
 
-      const portfolioAllocation = this.generatePortfolioAllocation(
-        submission.riskTolerance, 
-        stockAnalyses
-      );
+    const portfolioAllocation = this.generatePortfolioAllocation(
+      submission.riskTolerance, 
+      stockAnalyses
+    );
+
+    try {
 
       const prompt = `
         Generate a personalized investment report for a ${submission.riskTolerance} risk tolerance investor. 
@@ -174,7 +175,25 @@ export class ReportGeneratorService {
       };
     } catch (error) {
       console.error('Report generation error:', error);
-      throw new Error('Failed to generate personalized report');
+      // Return fallback report content when OpenAI fails
+      return {
+        prospect: {
+          email: submission.email,
+          mainStock: mainStock
+        },
+        stockAnalysis: mainAnalysis,
+        portfolioAllocation,
+        vtaxBenefits: "VTAX provides broad market diversification with low fees, reducing risk while maintaining growth potential.",
+        sp500Benefits: "S&P 500 offers exposure to America's largest companies with a proven long-term track record.",
+        summary: `Based on your ${submission.riskTolerance} risk tolerance and holdings like ${mainStock}, we recommend a balanced approach combining safe diversified funds with targeted stock investments.`,
+        nextSteps: [
+          "Review your current portfolio allocation",
+          "Consider rebalancing based on recommendations", 
+          "Set up regular investment schedule",
+          "Monitor performance quarterly"
+        ],
+        disclaimer: "Past performance is not a guarantee of future results. This analysis is for educational purposes only and should not be considered as financial advice. Please consult with a licensed financial advisor before making investment decisions."
+      };
     }
   }
 }
