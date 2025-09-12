@@ -1,34 +1,107 @@
-import sgMail from '@sendgrid/mail';
+import nodemailer from 'nodemailer';
 import type { PersonalizedReport } from './reportGenerator';
 
-if (!process.env.SENDGRID_API_KEY) {
-  console.warn("SENDGRID_API_KEY environment variable not set - email functionality will be disabled");
+// Gmail configuration check
+if (!process.env.GMAIL_USER || !process.env.GMAIL_PASS) {
+  console.warn("GMAIL_USER and GMAIL_PASS environment variables not set - email functionality will be disabled");
 }
 
-sgMail.setApiKey(process.env.SENDGRID_API_KEY || '');
+// Create Gmail transporter
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER || '',
+    pass: process.env.GMAIL_PASS || ''
+  }
+});
+
+// Reusable async function for sending emails as requested
+export async function sendReportEmail(to: string, subject: string, body: string): Promise<boolean> {
+  try {
+    if (!process.env.GMAIL_USER || !process.env.GMAIL_PASS) {
+      console.log('Email would be sent to:', to);
+      console.log('Subject:', subject);
+      console.log('Body preview:', body.substring(0, 100) + '...');
+      return true; // Simulate success when no credentials
+    }
+
+    const mailOptions = {
+      from: process.env.GMAIL_USER,
+      to: to,
+      subject: subject,
+      text: body // Plain text as requested
+    };
+
+    await transporter.sendMail(mailOptions);
+    console.log('Email sent successfully to:', to);
+    return true;
+  } catch (error) {
+    console.error('Gmail sending error:', error);
+    return false;
+  }
+}
+
+// Test function to verify Gmail sending works
+export async function testGmailSending(): Promise<void> {
+  if (!process.env.GMAIL_USER) {
+    console.error('GMAIL_USER environment variable not set - cannot run test');
+    return;
+  }
+
+  const testMessage = `
+Test Email from Smart Portfolio System
+
+This is a test email to verify that Gmail sending is working correctly.
+
+Test Details:
+- Sent from: ${process.env.GMAIL_USER}
+- Date: ${new Date().toISOString()}
+- System: Smart Portfolio - Automated Stock Report System
+
+If you receive this email, Gmail integration is working properly!
+
+Best regards,
+Smart Portfolio Team
+  `.trim();
+
+  console.log('Sending test email...');
+  const success = await sendReportEmail(
+    process.env.GMAIL_USER, // Send to yourself for testing
+    'Test: Gmail Integration Working',
+    testMessage
+  );
+
+  if (success) {
+    console.log('✅ Test email sent successfully! Check your Gmail inbox.');
+  } else {
+    console.log('❌ Test email failed. Check your Gmail credentials and app password.');
+  }
+}
 
 export class EmailService {
   async sendReport(report: PersonalizedReport): Promise<boolean> {
     try {
-      if (!process.env.SENDGRID_API_KEY) {
+      if (!process.env.GMAIL_USER || !process.env.GMAIL_PASS) {
         console.log('Email would be sent to:', report.prospect.email);
-        return true; // Simulate success when no API key
+        return true; // Simulate success when no credentials
       }
 
       const emailHtml = this.generateEmailHtml(report);
+      const emailText = this.generateEmailText(report);
 
-      const msg = {
+      const mailOptions = {
+        from: process.env.GMAIL_USER,
         to: report.prospect.email,
-        from: process.env.FROM_EMAIL || 'reports@smartportfolio.com',
         subject: `Your Personalized Stock Report for ${report.stockAnalysis.symbol}`,
         html: emailHtml,
-        text: this.generateEmailText(report)
+        text: emailText
       };
 
-      await sgMail.send(msg);
+      await transporter.sendMail(mailOptions);
+      console.log('Email sent successfully to:', report.prospect.email);
       return true;
     } catch (error) {
-      console.error('Email sending error:', error);
+      console.error('Gmail sending error:', error);
       return false;
     }
   }
