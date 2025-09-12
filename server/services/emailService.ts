@@ -1,30 +1,73 @@
 import nodemailer from 'nodemailer';
+import { google } from 'googleapis';
 import type { PersonalizedReport } from './reportGenerator';
 
-// Gmail configuration check
-if (!process.env.GMAIL_USER || !process.env.GMAIL_PASS) {
-  console.warn("GMAIL_USER and GMAIL_PASS environment variables not set - email functionality will be disabled");
+// OAuth2 configuration check
+if (!process.env.GMAIL_CLIENT_ID || !process.env.GMAIL_CLIENT_SECRET || !process.env.GMAIL_REFRESH_TOKEN || !process.env.GMAIL_USER) {
+  console.warn("Gmail OAuth2 environment variables not set - email functionality will be disabled");
+  console.warn("Required: GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_USER");
 }
 
-// Create Gmail transporter
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.GMAIL_USER || '',
-    pass: process.env.GMAIL_PASS || ''
-  }
+// Create OAuth2 client
+const OAuth2 = google.auth.OAuth2;
+const oauth2Client = new OAuth2(
+  process.env.GMAIL_CLIENT_ID,
+  process.env.GMAIL_CLIENT_SECRET,
+  'https://developers.google.com/oauthplayground'
+);
+
+// Set refresh token
+oauth2Client.setCredentials({
+  refresh_token: process.env.GMAIL_REFRESH_TOKEN
 });
 
-// Reusable async function for sending emails as requested
+// Function to create transporter with fresh access token
+const createTransporter = async () => {
+  try {
+    // Get access token
+    const accessToken = await new Promise<string>((resolve, reject) => {
+      oauth2Client.getAccessToken((err, token) => {
+        if (err) {
+          console.error('Error getting access token:', err);
+          reject(err);
+        } else {
+          resolve(token || '');
+        }
+      });
+    });
+
+    // Create transporter with OAuth2
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        type: 'OAuth2',
+        user: process.env.GMAIL_USER,
+        clientId: process.env.GMAIL_CLIENT_ID,
+        clientSecret: process.env.GMAIL_CLIENT_SECRET,
+        refreshToken: process.env.GMAIL_REFRESH_TOKEN,
+        accessToken: accessToken,
+      },
+    });
+
+    return transporter;
+  } catch (error) {
+    console.error('Error creating OAuth2 transporter:', error);
+    throw error;
+  }
+};
+
+// Reusable async function for sending emails as requested (OAuth2)
 export async function sendReportEmail(to: string, subject: string, body: string): Promise<boolean> {
   try {
-    if (!process.env.GMAIL_USER || !process.env.GMAIL_PASS) {
+    if (!process.env.GMAIL_CLIENT_ID || !process.env.GMAIL_CLIENT_SECRET || !process.env.GMAIL_REFRESH_TOKEN || !process.env.GMAIL_USER) {
       console.log('Email would be sent to:', to);
       console.log('Subject:', subject);
       console.log('Body preview:', body.substring(0, 100) + '...');
-      return true; // Simulate success when no credentials
+      return true; // Simulate success when no OAuth2 credentials
     }
 
+    const transporter = await createTransporter();
+    
     const mailOptions = {
       from: process.env.GMAIL_USER,
       to: to,
@@ -33,15 +76,15 @@ export async function sendReportEmail(to: string, subject: string, body: string)
     };
 
     await transporter.sendMail(mailOptions);
-    console.log('Email sent successfully to:', to);
+    console.log('Email sent successfully via OAuth2 to:', to);
     return true;
   } catch (error) {
-    console.error('Gmail sending error:', error);
+    console.error('Gmail OAuth2 sending error:', error);
     return false;
   }
 }
 
-// Test function to verify Gmail sending works
+// Test function to verify Gmail OAuth2 sending works
 export async function testGmailSending(): Promise<void> {
   if (!process.env.GMAIL_USER) {
     console.error('GMAIL_USER environment variable not set - cannot run test');
@@ -49,43 +92,45 @@ export async function testGmailSending(): Promise<void> {
   }
 
   const testMessage = `
-Test Email from Smart Portfolio System
+Test Email from Smart Portfolio System (OAuth2)
 
-This is a test email to verify that Gmail sending is working correctly.
+This is a test email to verify that Gmail OAuth2 sending is working correctly.
 
 Test Details:
 - Sent from: ${process.env.GMAIL_USER}
 - Date: ${new Date().toISOString()}
 - System: Smart Portfolio - Automated Stock Report System
+- Authentication: OAuth2 (Secure Token-Based)
 
-If you receive this email, Gmail integration is working properly!
+If you receive this email, Gmail OAuth2 integration is working properly!
 
 Best regards,
 Smart Portfolio Team
   `.trim();
 
-  console.log('Sending test email...');
+  console.log('Sending OAuth2 test email...');
   const success = await sendReportEmail(
     process.env.GMAIL_USER, // Send to yourself for testing
-    'Test: Gmail Integration Working',
+    'Test: Gmail OAuth2 Integration Working',
     testMessage
   );
 
   if (success) {
-    console.log('✅ Test email sent successfully! Check your Gmail inbox.');
+    console.log('✅ OAuth2 test email sent successfully! Check your Gmail inbox.');
   } else {
-    console.log('❌ Test email failed. Check your Gmail credentials and app password.');
+    console.log('❌ OAuth2 test email failed. Check your OAuth2 credentials and setup.');
   }
 }
 
 export class EmailService {
   async sendReport(report: PersonalizedReport): Promise<boolean> {
     try {
-      if (!process.env.GMAIL_USER || !process.env.GMAIL_PASS) {
+      if (!process.env.GMAIL_CLIENT_ID || !process.env.GMAIL_CLIENT_SECRET || !process.env.GMAIL_REFRESH_TOKEN || !process.env.GMAIL_USER) {
         console.log('Email would be sent to:', report.prospect.email);
-        return true; // Simulate success when no credentials
+        return true; // Simulate success when no OAuth2 credentials
       }
 
+      const transporter = await createTransporter();
       const emailHtml = this.generateEmailHtml(report);
       const emailText = this.generateEmailText(report);
 
@@ -98,10 +143,10 @@ export class EmailService {
       };
 
       await transporter.sendMail(mailOptions);
-      console.log('Email sent successfully to:', report.prospect.email);
+      console.log('Email sent successfully via OAuth2 to:', report.prospect.email);
       return true;
     } catch (error) {
-      console.error('Gmail sending error:', error);
+      console.error('Gmail OAuth2 sending error:', error);
       return false;
     }
   }
