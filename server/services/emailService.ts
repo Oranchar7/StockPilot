@@ -124,38 +124,39 @@ export class EmailService {
 
         <div class="section">
             <h3>🏆 Recommended Portfolio Allocation</h3>
+            <p><strong>Total Investment Capital: $${report.portfolioAllocation.totalCapital.toLocaleString()}</strong></p>
             <table class="allocation-table">
                 <thead>
                     <tr>
                         <th>Asset Type</th>
-                        <th>Allocation</th>
+                        <th>Allocation (% / $)</th>
                         <th>Notes</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td><strong>VTAX</strong></td>
-                        <td>${report.portfolioAllocation.vtax}%</td>
+                        <td><strong>VTIAX</strong></td>
+                        <td>${report.portfolioAllocation.vtax}% ($${report.portfolioAllocation.vtaxDollars.toLocaleString()})</td>
                         <td>Safe, diversified foundation</td>
                     </tr>
                     <tr>
                         <td><strong>S&P 500</strong></td>
-                        <td>${report.portfolioAllocation.sp500}%</td>
+                        <td>${report.portfolioAllocation.sp500}% ($${report.portfolioAllocation.sp500Dollars.toLocaleString()})</td>
                         <td>Large-cap exposure</td>
                     </tr>
                     <tr>
                         <td><strong>Blue Chip</strong></td>
-                        <td>${report.portfolioAllocation.blueChip}%</td>
+                        <td>${report.portfolioAllocation.blueChip}% ($${report.portfolioAllocation.blueChipDollars.toLocaleString()})</td>
                         <td>Quality established companies</td>
                     </tr>
                     <tr>
                         <td><strong>Growth Stocks</strong></td>
-                        <td>${report.portfolioAllocation.growth}%</td>
+                        <td>${report.portfolioAllocation.growth}% ($${report.portfolioAllocation.growthDollars.toLocaleString()})</td>
                         <td>Higher growth potential</td>
                     </tr>
                     <tr>
                         <td><strong>Dividend Stocks</strong></td>
-                        <td>${report.portfolioAllocation.dividend}%</td>
+                        <td>${report.portfolioAllocation.dividend}% ($${report.portfolioAllocation.dividendDollars.toLocaleString()})</td>
                         <td>Income generation</td>
                     </tr>
                 </tbody>
@@ -169,7 +170,7 @@ export class EmailService {
 
         <div class="section">
             <h3>💡 VTAX & S&P 500 Benefits</h3>
-            <p><strong>VTAX:</strong> ${report.vtaxBenefits}</p>
+            <p><strong>VTIAX:</strong> ${report.vtaxBenefits}</p>
             <p><strong>S&P 500:</strong> ${report.sp500Benefits}</p>
         </div>
 
@@ -222,12 +223,12 @@ FINANCIAL FUNDAMENTALS:
 - P/E Ratio: ${report.stockAnalysis.fundamentals.peRatio}
 - Debt Ratio: ${report.stockAnalysis.fundamentals.debtRatio}
 
-PORTFOLIO ALLOCATION:
-- VTAX: ${report.portfolioAllocation.vtax}%
-- S&P 500: ${report.portfolioAllocation.sp500}%
-- Blue Chip: ${report.portfolioAllocation.blueChip}%
-- Growth: ${report.portfolioAllocation.growth}%
-- Dividend: ${report.portfolioAllocation.dividend}%
+PORTFOLIO ALLOCATION (Total Capital: $${report.portfolioAllocation.totalCapital.toLocaleString()}):
+- VTIAX: ${report.portfolioAllocation.vtax}% ($${report.portfolioAllocation.vtaxDollars.toLocaleString()})
+- S&P 500: ${report.portfolioAllocation.sp500}% ($${report.portfolioAllocation.sp500Dollars.toLocaleString()})
+- Blue Chip: ${report.portfolioAllocation.blueChip}% ($${report.portfolioAllocation.blueChipDollars.toLocaleString()})
+- Growth: ${report.portfolioAllocation.growth}% ($${report.portfolioAllocation.growthDollars.toLocaleString()})
+- Dividend: ${report.portfolioAllocation.dividend}% ($${report.portfolioAllocation.dividendDollars.toLocaleString()})
 
 RECOMMENDATION: ${report.stockAnalysis.recommendation.action}
 ${report.stockAnalysis.recommendation.reasoning}

@@ -13,6 +13,13 @@ export interface PortfolioAllocation {
   blueChip: number;
   growth: number;
   dividend: number;
+  // Dollar amounts
+  vtaxDollars: number;
+  sp500Dollars: number;
+  blueChipDollars: number;
+  growthDollars: number;
+  dividendDollars: number;
+  totalCapital: number;
 }
 
 export interface PersonalizedReport {
@@ -32,10 +39,11 @@ export interface PersonalizedReport {
 export class ReportGeneratorService {
   generatePortfolioAllocation(
     riskTolerance: string, 
-    stockAnalyses: CompleteStockAnalysis[]
+    stockAnalyses: CompleteStockAnalysis[],
+    capitalAmount: number
   ): PortfolioAllocation {
-    // Base allocation (Conservative)
-    let allocation: PortfolioAllocation = {
+    // Base allocation (Conservative) - only percentages initially
+    let allocation = {
       vtax: 50,
       sp500: 20,
       blueChip: 10,
@@ -96,7 +104,36 @@ export class ReportGeneratorService {
       allocation.vtax += unusedStockAllocation;
     }
 
-    return allocation;
+    // Calculate dollar amounts
+    const vtaxDollars = Math.round((allocation.vtax / 100) * capitalAmount);
+    const sp500Dollars = Math.round((allocation.sp500 / 100) * capitalAmount);
+    const blueChipDollars = Math.round((allocation.blueChip / 100) * capitalAmount);
+    const growthDollars = Math.round((allocation.growth / 100) * capitalAmount);
+    const dividendDollars = Math.round((allocation.dividend / 100) * capitalAmount);
+    
+    // Calculate total allocated
+    const totalAllocated = vtaxDollars + sp500Dollars + blueChipDollars + growthDollars + dividendDollars;
+    
+    // Any unallocated remainder goes to VTIAX (which is tracked as vtax)
+    const remainder = capitalAmount - totalAllocated;
+    const finalVtaxDollars = vtaxDollars + remainder;
+    
+    // Recalculate VTAX percentage to reflect the remainder
+    const finalVtaxPercentage = Math.round((finalVtaxDollars / capitalAmount) * 100);
+
+    return {
+      vtax: finalVtaxPercentage,
+      sp500: allocation.sp500,
+      blueChip: allocation.blueChip,
+      growth: allocation.growth,
+      dividend: allocation.dividend,
+      vtaxDollars: finalVtaxDollars,
+      sp500Dollars,
+      blueChipDollars,
+      growthDollars,
+      dividendDollars,
+      totalCapital: capitalAmount
+    };
   }
 
   async generatePersonalizedReport(
@@ -112,7 +149,8 @@ export class ReportGeneratorService {
 
     const portfolioAllocation = this.generatePortfolioAllocation(
       submission.riskTolerance, 
-      stockAnalyses
+      stockAnalyses,
+      parseFloat(submission.capitalAmount)
     );
 
     try {
@@ -126,12 +164,12 @@ export class ReportGeneratorService {
         - Recommendation: ${mainAnalysis.recommendation.action}
         - Technical trend: ${mainAnalysis.technicalAnalysis.trend}
         
-        Portfolio allocation:
-        - VTAX: ${portfolioAllocation.vtax}%
-        - S&P 500: ${portfolioAllocation.sp500}%
-        - Blue Chip: ${portfolioAllocation.blueChip}%
-        - Growth: ${portfolioAllocation.growth}%
-        - Dividend: ${portfolioAllocation.dividend}%
+        Portfolio allocation (Total Capital: $${portfolioAllocation.totalCapital.toLocaleString()}):
+        - VTIAX: ${portfolioAllocation.vtax}% ($${portfolioAllocation.vtaxDollars.toLocaleString()})
+        - S&P 500: ${portfolioAllocation.sp500}% ($${portfolioAllocation.sp500Dollars.toLocaleString()})
+        - Blue Chip: ${portfolioAllocation.blueChip}% ($${portfolioAllocation.blueChipDollars.toLocaleString()})
+        - Growth: ${portfolioAllocation.growth}% ($${portfolioAllocation.growthDollars.toLocaleString()})
+        - Dividend: ${portfolioAllocation.dividend}% ($${portfolioAllocation.dividendDollars.toLocaleString()})
         
         Generate content for:
         1. VTAX benefits (one sentence)

@@ -17,6 +17,10 @@ import { z } from "zod";
 
 const formSchema = insertSubmissionSchema.extend({
   email: z.string().email("Please enter a valid email address"),
+  capitalAmount: z.string()
+    .min(1, "Please enter your investment amount")
+    .regex(/^\d+(\.\d{1,2})?$/, "Please enter a valid dollar amount")
+    .refine((val) => parseFloat(val) >= 100, "Minimum investment amount is $100"),
   riskTolerance: z.enum(["conservative", "moderate", "aggressive"], {
     required_error: "Please select your risk tolerance"
   })
@@ -32,6 +36,7 @@ export default function PortfolioForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       email: "",
+      capitalAmount: "",
       ownsStocks: false,
       stock1: "",
       stock2: "",
@@ -47,11 +52,12 @@ export default function PortfolioForm() {
   // Calculate progress
   const calculateProgress = () => {
     let progress = 0;
-    if (watchedValues.email) progress += 25;
-    if (watchedValues.ownsStocks !== undefined) progress += 25;
-    if (watchedValues.riskTolerance) progress += 25;
-    if (watchedValues.ownsStocks && watchedValues.stock1) progress += 25;
-    if (!watchedValues.ownsStocks) progress += 25;
+    if (watchedValues.email) progress += 20;
+    if (watchedValues.capitalAmount) progress += 20;
+    if (watchedValues.ownsStocks !== undefined) progress += 20;
+    if (watchedValues.riskTolerance) progress += 20;
+    if (watchedValues.ownsStocks && watchedValues.stock1) progress += 20;
+    if (!watchedValues.ownsStocks) progress += 20;
     return Math.min(progress, 100);
   };
 
@@ -134,6 +140,32 @@ export default function PortfolioForm() {
                 {form.formState.errors.email && (
                   <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>
                 )}
+              </div>
+
+              {/* Capital Amount */}
+              <div className="space-y-2">
+                <Label htmlFor="capitalAmount">
+                  Investment Amount <span className="text-destructive">*</span>
+                </Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">$</span>
+                  <Input
+                    id="capitalAmount"
+                    type="text"
+                    placeholder="10000"
+                    className="pl-7"
+                    data-testid="input-capital-amount"
+                    {...form.register("capitalAmount", {
+                      onChange: () => setProgress(calculateProgress())
+                    })}
+                  />
+                </div>
+                {form.formState.errors.capitalAmount && (
+                  <p className="text-sm text-destructive">{form.formState.errors.capitalAmount.message}</p>
+                )}
+                <p className="text-sm text-muted-foreground">
+                  How much would you like to invest? (Minimum $100)
+                </p>
               </div>
 
               {/* Stock Ownership */}

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, jsonb, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, jsonb, boolean, decimal } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -18,6 +18,7 @@ export const submissions = pgTable("submissions", {
   stock3: text("stock3"),
   mainStock: text("main_stock"),
   riskTolerance: text("risk_tolerance").notNull(),
+  capitalAmount: decimal("capital_amount", { precision: 12, scale: 2 }).notNull(),
   submissionTimestamp: timestamp("submission_timestamp").defaultNow().notNull(),
 });
 
