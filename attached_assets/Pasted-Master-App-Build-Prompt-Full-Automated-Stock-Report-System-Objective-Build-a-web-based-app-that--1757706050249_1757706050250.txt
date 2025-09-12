@@ -1,0 +1,202 @@
+Master App Build Prompt – Full Automated Stock Report System
+
+Objective:
+Build a web-based app that allows prospects to input portfolio information, applies full stock evaluation logic and portfolio allocation rules, and generates personalized reports ready to be emailed back.
+
+App Requirements
+
+1. User Interface (UI)
+
+Collect prospect data similar to Carrd:
+
+Email
+
+Do you currently own any stocks? (Yes / No)
+
+If Yes, show fields for up to 3 stocks: Stock 1 (required), Stock 2 (optional), Stock 3 (optional)
+
+If multiple stocks entered, show Main Stock selection dropdown
+
+Risk Tolerance: Conservative / Moderate / Aggressive
+
+Submit button: “Generate My Personalized Report”
+
+UI must be mobile-first, simple, beginner-friendly, and visually clean
+
+Show optional static text blocks explaining VTAX, S&P 500, stock portion, and beginner-friendly explanations
+
+Include scarcity messaging: “Beta spots are limited—first 100 investors only”
+
+2. Data Handling & Storage
+
+Store all user inputs in a structured database (e.g., Supabase, Firebase, PostgreSQL)
+
+Fields: Email, Owns Stocks, Stock1, Stock2, Stock3, Main Stock, Risk Tolerance, Submission Timestamp
+
+Keep a log of all generated reports for audit/tracking
+
+3. Logic & Rules Engine
+
+Portfolio Allocation:
+
+Base (Conservative): VTAX 50% + leftover, S&P 500 20%, Stock portion 30% (Blue Chip, Growth, Dividend; max 10% per stock)
+
+Moderate: Dividend +10% (from S&P 500, reducing it by 10%)
+
+Aggressive: Remove S&P 500 (0%), allocate +10% Growth +10% Dividend
+
+Stock Recommendations:
+
+Grade stocks (A–F) based on technical, fundamentals, market trends
+
+Personalized recommendation: Buy / Hold / Avoid
+
+Hold + already owned → Take no action
+
+Hold + not owned → Optional allocation up to 10%
+
+Buy → Allocate up to 10%
+
+Avoid → Do not buy / reduce allocation
+
+VTAX & S&P 500:
+
+Explain benefit in one sentence each
+
+Include average annual return (~7% VTAX)
+
+Include disclaimer: “Past performance is not a guarantee of future results.”
+
+Financials / Technical Analysis:
+
+Revenue Growth, Profit Margin, Free Cash Flow, Debt Ratio, P/E
+
+Explain all metrics in beginner-friendly terms
+
+Include verification links: TradingView, Morningstar, Yahoo Finance
+
+Include sector/market trend notes
+
+Risk Tolerance Adjustments:
+
+Apply adjustments to allocations automatically based on user selection
+
+Dynamic Leftover Allocation:
+
+Any unused stock allocation automatically flows to VTAX
+
+4. Report Generation
+
+Output a personalized report for each user with:
+
+Technical Analysis
+
+Financials / Fundamentals
+
+Market / Sector Trends
+
+Portfolio Allocation Table (VTAX, S&P 500, Blue Chip, Growth, Dividend)
+
+Personalized Stock Actions (Buy/Hold/Avoid with reasoning)
+
+VTAX & S&P 500 benefits
+
+Summary & Next Steps, beginner-friendly
+
+Report must be well-structured, readable, and ready to send via email
+
+5. Automation / Workflow
+
+User submits form
+
+App applies logic engine rules and computes allocations and recommendations
+
+Generates personalized report
+
+Email report automatically to the prospect’s email address
+
+Store report in database for record-keeping
+
+6. Optional Features
+
+Pre-fill VTAX/S&P info for education purposes
+
+Show a preview of portfolio allocation (static or semi-dynamic)
+
+Multi-language support (optional)
+
+Logging of historical submissions and reports for analytics
+
+7. Style & Tone
+
+Beginner-friendly, encouraging, clear, concise
+
+Explain numbers and technical terms in plain English
+
+Avoid generic recommendations; all advice is personalized to the user’s holdings, risk tolerance, and stock grades
+
+Friendly and professional tone, similar to Jeremy Miner / Gary Halbert style
+
+8. Technical Recommendations
+
+Frontend: React, Flutter Web, or no-code framework (FlutterFlow / Webflow / Carrd-like interface)
+
+Backend: Node.js / Python / Firebase / Supabase for storing submissions
+
+AI / Report Generation: GPT-5 or similar LLM
+
+Automation: Make / Zapier (for sending emails)
+
+Email Delivery: SMTP, SendGrid, or Gmail integration
+
+9. Output Example Structure
+
+Hi [Prospect Name],
+
+Here’s your personalized stock report for [Main Stock]:
+
+1. Technical Analysis
+- Beginner-friendly explanation
+- Support/resistance info
+- Verification: [TradingView]
+
+2. Financials / Fundamentals
+- Revenue: explanation
+- Profit Margin: explanation
+- Free Cash Flow: explanation
+- Debt Ratio: explanation
+- P/E Ratio: explanation
+- Verification links: [Morningstar], [Yahoo Finance]
+
+3. Market / Sector Trends
+- Beginner-friendly summary
+
+4. Portfolio Allocation
+| Portion | Allocation | Notes |
+|---------|-----------|-------|
+| VTAX | X% (base + leftover) | Safe, diversified |
+| S&P 500 | X% | Large-cap exposure |
+| Blue Chip | X% | Max 10% per stock |
+| Growth | X% | Max 10% per stock |
+| Dividend | X% | Max 10% per stock |
+
+5. Personalized Stock Action
+- Recommendation (Buy/Hold/Avoid)
+- Explanation
+- Updated VTAX % if leftover allocation applies
+
+6. VTAX & S&P 500 Benefits
+- Single sentence each
+- Disclaimer: Past performance not a guarantee
+
+7. Summary & Next Steps
+- Beginner-friendly actionable advice
+
+
+10. Success Criteria
+
+Prospect submits info → receives fully personalized, actionable report
+
+All rules (risk tolerance, stock allocation, leftover VTAX allocation, stock grading, Buy/Hold/Avoid logic) are applied automatically
+
+Reports are beginner-friendly, clearly formatted, and emailed without manual intervention
