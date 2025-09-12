@@ -162,8 +162,7 @@ export class ReportGeneratorService {
             content: prompt
           }
         ],
-        response_format: { type: "json_object" },
-        temperature: 0.7
+        response_format: { type: "json_object" }
       });
 
       const generatedContent = JSON.parse(response.choices[0].message.content || '{}');
