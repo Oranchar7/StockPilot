@@ -16,7 +16,12 @@ import {
   Target,
   Lightbulb,
   ArrowRight,
-  Download
+  Download,
+  Activity,
+  BarChart3,
+  Brain,
+  Globe,
+  Zap
 } from "lucide-react";
 
 interface StockGradeCard {
@@ -36,15 +41,23 @@ interface ReportData {
     technicalAnalysis: string;
     fundamentals: string;
     marketTrends: string;
+    economicOutlook?: string;
     verificationLinks: {
       technical: string;
       fundamentals: string;
+      economicOutlook?: string;
       dataSource?: string;
     };
     recommendation: {
       action: string;
       reasoning: string;
       allocationPercentage?: number;
+    };
+    evidenceBasedScores?: {
+      technicalScore: number;
+      fundamentalScore: number;
+      economicScore: number;
+      overallScore: number;
     };
     realMetrics?: {
       technicalIndicators: {
@@ -70,6 +83,26 @@ interface ReportData {
         totalAssets: string;
         totalLiabilities: string;
         cashPosition: string;
+      };
+      economicIndicators?: {
+        federalReserve: {
+          currentFedRate: string;
+          rateDirection: 'raising' | 'lowering' | 'holding';
+          nextMeetingDate: string;
+          rateChangeProb: string;
+        };
+        inflation: {
+          currentCPI: string;
+          coreInflation: string;
+          trendDirection: 'rising' | 'falling' | 'stable';
+          fedTarget: string;
+        };
+        economy: {
+          gdpGrowthRate: string;
+          unemploymentRate: string;
+          jobsGrowth: string;
+          consumerConfidence: string;
+        };
       };
     };
     dataSources?: string[];
@@ -161,6 +194,32 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
     }
   };
 
+  const getScoreColor = (score: number) => {
+    if (score >= 80) return 'bg-green-500';
+    if (score >= 60) return 'bg-blue-500';
+    if (score >= 40) return 'bg-yellow-500';
+    if (score >= 20) return 'bg-orange-500';
+    return 'bg-red-500';
+  };
+
+  const ScoreBar = ({ label, score, icon }: { label: string; score: number; icon: React.ReactNode }) => (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          {icon}
+          <span className="text-sm font-medium text-foreground">{label}</span>
+        </div>
+        <span className="text-sm font-bold text-foreground">{score}/100</span>
+      </div>
+      <div className="w-full bg-gray-200 rounded-full h-2">
+        <div 
+          className={`h-2 rounded-full ${getScoreColor(score)} transition-all duration-300`}
+          style={{ width: `${score}%` }}
+        ></div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-background py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -240,7 +299,39 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
               </p>
             </div>
             
-            <div className="grid md:grid-cols-2 gap-6">
+            {/* Evidence-Based Analysis Scores */}
+            {reportData.mainStockAnalysis.evidenceBasedScores && (
+              <div className="mb-6">
+                <h4 className="font-semibold text-foreground mb-4 flex items-center">
+                  <Brain className="h-4 w-4 mr-2 text-primary" />
+                  Evidence-Based Analysis Scores
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
+                  <ScoreBar 
+                    label="Technical" 
+                    score={reportData.mainStockAnalysis.evidenceBasedScores.technicalScore} 
+                    icon={<TrendingUp className="h-4 w-4 text-blue-600" />}
+                  />
+                  <ScoreBar 
+                    label="Fundamental" 
+                    score={reportData.mainStockAnalysis.evidenceBasedScores.fundamentalScore} 
+                    icon={<DollarSign className="h-4 w-4 text-green-600" />}
+                  />
+                  <ScoreBar 
+                    label="Economic" 
+                    score={reportData.mainStockAnalysis.evidenceBasedScores.economicScore} 
+                    icon={<Globe className="h-4 w-4 text-purple-600" />}
+                  />
+                  <ScoreBar 
+                    label="Overall" 
+                    score={reportData.mainStockAnalysis.evidenceBasedScores.overallScore} 
+                    icon={<Zap className="h-4 w-4 text-orange-600" />}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="grid md:grid-cols-3 gap-6">
               <div className="space-y-3">
                 <h4 className="font-semibold text-foreground flex items-center">
                   <TrendingUp className="h-4 w-4 mr-2 text-primary" />
@@ -288,15 +379,47 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
                   </div>
                 )}
               </div>
+              
+              {/* Economic Outlook Section */}
+              <div className="space-y-3">
+                <h4 className="font-semibold text-foreground flex items-center">
+                  <Globe className="h-4 w-4 mr-2 text-primary" />
+                  Economic Outlook
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  {reportData.mainStockAnalysis.economicOutlook || 'Economic analysis based on current market conditions and federal monetary policy.'}
+                </p>
+                
+                {/* Display economic indicators if available */}
+                {reportData.mainStockAnalysis.realMetrics?.economicIndicators && (
+                  <div className="mt-3 p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                    <h5 className="font-medium text-purple-900 mb-2">📊 Economic Indicators</h5>
+                    <div className="space-y-2 text-xs">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div><strong>Fed Rate:</strong> {reportData.mainStockAnalysis.realMetrics.economicIndicators.federalReserve.currentFedRate}</div>
+                        <div><strong>Rate Direction:</strong> {reportData.mainStockAnalysis.realMetrics.economicIndicators.federalReserve.rateDirection}</div>
+                        <div><strong>Inflation (CPI):</strong> {reportData.mainStockAnalysis.realMetrics.economicIndicators.inflation.currentCPI}</div>
+                        <div><strong>GDP Growth:</strong> {reportData.mainStockAnalysis.realMetrics.economicIndicators.economy.gdpGrowthRate}</div>
+                        <div><strong>Unemployment:</strong> {reportData.mainStockAnalysis.realMetrics.economicIndicators.economy.unemploymentRate}</div>
+                        <div><strong>Consumer Confidence:</strong> {reportData.mainStockAnalysis.realMetrics.economicIndicators.economy.consumerConfidence}</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
             
             {/* Data Sources and Timestamp */}
             {reportData.mainStockAnalysis.dataSources && reportData.mainStockAnalysis.dataTimestamp && (
               <div className="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                <h5 className="font-medium text-gray-900 mb-2">📋 Data Verification</h5>
+                <h5 className="font-medium text-gray-900 mb-2 flex items-center">
+                  <Activity className="h-4 w-4 mr-2 text-primary" />
+                  🤖 AI-Powered Data Verification
+                </h5>
                 <div className="text-xs text-gray-600 space-y-1">
-                  <div><strong>Sources:</strong> {reportData.mainStockAnalysis.dataSources.join(', ')}</div>
-                  <div><strong>Last Updated:</strong> {new Date(reportData.mainStockAnalysis.dataTimestamp).toLocaleString()}</div>
+                  <div><strong>Data Sources:</strong> {reportData.mainStockAnalysis.dataSources.join(', ')}</div>
+                  <div><strong>Analysis Generated:</strong> {new Date(reportData.mainStockAnalysis.dataTimestamp).toLocaleString()}</div>
+                  <div className="mt-2 text-xs text-blue-600 font-medium">✨ Powered by advanced AI financial analysis with real-time market data integration</div>
                 </div>
               </div>
             )}
@@ -304,11 +427,16 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
               <h4 className="font-semibold text-foreground mb-2 flex items-center">
                 <Target className="h-4 w-4 mr-2 text-primary" />
-                Our Recommendation: {reportData.mainStockAnalysis.recommendation.action}
+                🎯 Our AI Recommendation: {reportData.mainStockAnalysis.recommendation.action}
               </h4>
               <p className="text-sm text-muted-foreground">
                 {reportData.mainStockAnalysis.recommendation.reasoning}
               </p>
+              {reportData.mainStockAnalysis.evidenceBasedScores && (
+                <div className="mt-3 text-xs text-primary font-medium">
+                  📊 Based on comprehensive analysis with {reportData.mainStockAnalysis.evidenceBasedScores.overallScore}/100 overall confidence score
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

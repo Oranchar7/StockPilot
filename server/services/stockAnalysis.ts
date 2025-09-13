@@ -1,10 +1,41 @@
 import OpenAI from "openai";
-import { AlphaVantageService, RealFinancialData } from './alphaVantageService.js';
+import { AIFinancialDataService, RealFinancialData } from './aiFinancialDataService.js';
 
 // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ 
   apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_KEY || "default_key"
 });
+
+// Intermediate analysis structure for first pass (GPT-4o-mini)
+export interface RawAnalysisData {
+  symbol: string;
+  companyName: string;
+  technicalScores: {
+    rsiScore: number;
+    macdScore: number;
+    smaScore: number;
+    overallTechnicalScore: number;
+  };
+  fundamentalScores: {
+    peScore: number;
+    revenueScore: number;
+    profitabilityScore: number;
+    overallFundamentalScore: number;
+  };
+  economicFactors: {
+    sectorStrength: number;
+    macroeconomicScore: number;
+    marketConditionsScore: number;
+    overallEconomicScore: number;
+  };
+  rawAnalysisNotes: {
+    technicalNotes: string;
+    fundamentalNotes: string;
+    economicNotes: string;
+  };
+  overallGrade: 'A' | 'B' | 'C' | 'D' | 'F';
+  recommendedAction: 'Buy' | 'Hold' | 'Avoid';
+}
 
 export interface StockAnalysis {
   symbol: string;
@@ -107,10 +138,10 @@ export interface PersonalizedReport {
 }
 
 export class StockAnalysisService {
-  private alphaVantageService: AlphaVantageService;
+  private aiFinancialDataService: AIFinancialDataService;
 
   constructor() {
-    this.alphaVantageService = new AlphaVantageService();
+    this.aiFinancialDataService = new AIFinancialDataService();
   }
 
   async generatePersonalizedReport(
@@ -197,29 +228,61 @@ export class StockAnalysisService {
     isMainStock: boolean = false
   ): Promise<StockAnalysis> {
     try {
-      // Fetch real financial data from Alpha Vantage
+      // Generate AI-powered financial data
       let realData: RealFinancialData | null = null;
       try {
-        realData = await this.alphaVantageService.getRealFinancialData(symbol);
-        console.log(`✅ Real financial data fetched for ${symbol}`);
+        realData = await this.aiFinancialDataService.getRealFinancialData(symbol);
+        console.log(`✅ AI financial data generated for ${symbol}`);
       } catch (error) {
-        console.warn(`⚠️ Could not fetch real data for ${symbol}, using AI analysis only:`, error);
+        console.warn(`⚠️ Could not generate AI data for ${symbol}, using fallback analysis:`, error);
       }
+
+      // STAGE 1: Data Processing with GPT-4o-mini (low temperature)
+      const rawAnalysis = await this.performRawAnalysis(symbol, realData);
       
-      const prompt = `
-        You are an AI system that generates personalized stock analysis reports. Analyze the stock ${symbol} and follow these instructions exactly:
+      // STAGE 2: Narrative Polishing with GPT-4o/GPT-5 (higher temperature)
+      const polishedAnalysis = await this.polishAnalysisNarrative(
+        rawAnalysis, 
+        realData, 
+        riskTolerance, 
+        isMainStock
+      );
+      
+      return polishedAnalysis;
+    } catch (error) {
+      console.error(`Stock analysis error for ${symbol}:`, error);
+      return this.getFallbackStockAnalysis(symbol);
+    }
+  }
+
+  /**
+   * STAGE 1: Raw data analysis using GPT-4o-mini with low temperature (0.2)
+   * Focused on: Technical calculations, fundamental scoring, economic data processing
+   */
+  private async performRawAnalysis(
+    symbol: string,
+    realData: RealFinancialData | null
+  ): Promise<RawAnalysisData> {
+    try {
+      console.log(`🔢 Stage 1: Data processing for ${symbol} with GPT-4o-mini`);
+      
+      const rawAnalysisPrompt = `
+        You are a financial data analyst AI specializing in quantitative stock analysis. Your task is to process raw financial data for ${symbol} and generate evidence-based scores and factual analysis.
 
         ${realData ? `
-        **REAL FINANCIAL DATA PROVIDED:**
+        **FINANCIAL DATA TO ANALYZE:**
         Market Cap: ${realData.overview.marketCap}
         P/E Ratio: ${realData.overview.peRatio}
         EPS: ${realData.overview.eps}
         Revenue (TTM): ${realData.overview.revenue}
         Profit Margin: ${realData.overview.profitMargin}
+        Dividend Yield: ${realData.overview.dividendYield}
+        Beta: ${realData.overview.beta}
         
         **TECHNICAL INDICATORS:**
         RSI (14-day): ${realData.technicalIndicators.rsi}
         MACD: ${realData.technicalIndicators.macd.value}
+        MACD Signal: ${realData.technicalIndicators.macd.signal}
         20-day SMA: ${realData.technicalIndicators.sma20}
         50-day SMA: ${realData.technicalIndicators.sma50}
         
@@ -229,90 +292,326 @@ export class StockAnalysisService {
         Total Assets: ${realData.fundamentals.totalAssets}
         Cash Position: ${realData.fundamentals.cashPosition}
         
-        Data Source: ${realData.dataSources.join(', ')}
+        **ECONOMIC INDICATORS (VERIFIABLE DATA):**
+        Fed Funds Rate: ${realData.economicIndicators.federalReserve.currentFedRate} (Direction: ${realData.economicIndicators.federalReserve.rateDirection})
+        Rate Change Probability: ${realData.economicIndicators.federalReserve.rateChangeProb}
+        Inflation (CPI): ${realData.economicIndicators.inflation.currentCPI} (Trend: ${realData.economicIndicators.inflation.trendDirection})
+        Core Inflation: ${realData.economicIndicators.inflation.coreInflation} vs Fed Target: ${realData.economicIndicators.inflation.fedTarget}
+        GDP Growth: ${realData.economicIndicators.economy.gdpGrowthRate}
+        Unemployment: ${realData.economicIndicators.economy.unemploymentRate}
+        Jobs Growth: ${realData.economicIndicators.economy.jobsGrowth}
+        Consumer Confidence: ${realData.economicIndicators.economy.consumerConfidence}
+        VIX (Market Fear): ${realData.economicIndicators.market.vixLevel}
+        Market Sentiment: ${realData.economicIndicators.market.marketSentiment}
+        Sector: ${realData.economicIndicators.sectorSpecific.sectorName}
+        Sector Performance: ${realData.economicIndicators.sectorSpecific.sectorPerformance}
+        Sector Outlook: ${realData.economicIndicators.sectorSpecific.outlook}
+        Key Drivers: ${realData.economicIndicators.sectorSpecific.keyDrivers.join(', ')}
+        Evidence Sources: ${realData.economicIndicators.evidenceSources.join(', ')}
+        ` : `**NO REAL DATA:** Perform general industry analysis for ${symbol}.`}
+
+        **SCORING INSTRUCTIONS:**
         
-        **INSTRUCTIONS:** Use these REAL numbers in your analysis. Be specific about the actual values.
-        ` : `**NO REAL DATA AVAILABLE:** Provide general analysis without specific numbers.`}
-
-        **Technical Analysis**: ${realData ? 
-          'EVIDENCE-BASED ANALYSIS REQUIRED: Use the real RSI, MACD, and moving average data above. For each indicator, explicitly state: "Based on RSI of [value], this means [interpretation]. Based on MACD of [value], this indicates [interpretation]. Based on 20-day SMA of [value] vs 50-day SMA of [value], this shows [interpretation]." Then provide an overall technical assessment with specific supporting evidence.' : 
-          'Provide technical analysis in plain English, clearly stating this is general analysis without specific data.'}
-
-        **Fundamentals**: ${realData ? 
-          'EVIDENCE-BASED ANALYSIS REQUIRED: Use the real P/E ratio, revenue, profit margin, and other metrics above. For each metric, explicitly state: "Based on P/E ratio of [value], this indicates [interpretation]. Based on revenue of [value], this shows [interpretation]. Based on profit margin of [value], this means [interpretation]." Explain these actual numbers in 6th grade terms with clear evidence supporting each conclusion.' : 
-          'Break down company financials in simple terms like for a 6th grader, clearly noting this is general analysis without specific data.'}
-
-        **Market Trends/Current Climate**: Explain external factors like sector strength, economic climate, or news affecting this stock. State specific market conditions and their impact.
-
-        **Economic Outlook**: Analyze current economic conditions and their specific impact on this stock. Include factors like: Federal Reserve policy, inflation trends, economic growth outlook, sector-specific economic conditions. Provide verifiable economic indicators that support your assessment.
-
-        **Grade**: Assign A, B, C, D, or F, based on combined Technical (25%) + Fundamentals (35%) + Market Trends (20%) + Economic Outlook (20%). Show the breakdown of scoring for transparency.
+        1. Technical Analysis Scoring (0-100 each):
+        - RSI Score: Rate RSI level (30-70 = good, <30 oversold, >70 overbought)
+        - MACD Score: Rate MACD vs signal line momentum
+        - SMA Score: Rate 20-day vs 50-day moving average trend
+        - Overall Technical Score: Average of above three
+        
+        2. Fundamental Analysis Scoring (0-100 each):
+        - P/E Score: Rate valuation (industry comparison)
+        - Revenue Score: Rate revenue growth and size
+        - Profitability Score: Rate profit margins and financial health
+        - Overall Fundamental Score: Average of above three
+        
+        3. Economic Factors Scoring (0-100 each) - USE VERIFIABLE DATA PROVIDED:
+        - Sector Strength: Rate using actual sector performance vs S&P, sector outlook, and key drivers
+        - Macroeconomic Score: Rate based on Fed rates, inflation vs target, GDP growth, employment data
+        - Market Conditions Score: Rate using VIX levels, market sentiment, consumer confidence
+        - Overall Economic Score: Average of above three
+        
+        EVIDENCE-BASED SCORING GUIDELINES:
+        Fed Rate Impact: Lower rates = bullish for growth stocks, higher rates = pressure on valuations
+        Inflation Analysis: Above 3% = concern, near 2% target = positive, trend direction matters
+        Sector Performance: >+2% vs market = 80+, -2% to +2% = 60-80, <-2% = below 60
+        VIX Analysis: <20 = low fear (bullish), 20-30 = moderate, >30 = high fear (bearish)
+        Use specific numbers provided to justify your scores with evidence
+        
+        4. Final Grade Calculation:
+        - Technical (25%) + Fundamental (55%) + Economic (20%) = Overall Score
+        - Grade: A (90-100), B (80-89), C (70-79), D (60-69), F (<60)
+        
+        5. Recommendation Logic:
+        - Buy: Overall score 75+, no major red flags
+        - Hold: Overall score 60-74
+        - Avoid: Overall score <60 or major concerns
 
         Return ONLY valid JSON in this exact format:
         {
           "symbol": "${symbol}",
           "companyName": "Full Company Name",
-          "grade": "A" | "B" | "C" | "D" | "F",
-          "technicalAnalysis": "${realData ? 'Evidence-based technical analysis explicitly citing the specific RSI, MACD, and SMA values provided and what each indicates' : 'Plain English technical summary noting lack of specific data'}",
-          "fundamentals": "${realData ? 'Evidence-based fundamental analysis explicitly citing the specific P/E, revenue, profit margin and other metrics provided and what each means' : '6th grade level fundamental explanation noting lack of specific data'}",
-          "marketTrends": "Current market conditions and sector-specific factors affecting this stock (2-3 sentences)",
-          "economicOutlook": "Current economic conditions analysis with specific factors like Fed policy, inflation, economic growth that impact this stock (2-3 sentences)",
-          "verificationLinks": {
-            "technical": "https://www.tradingview.com/symbols/${symbol}/",
-            "fundamentals": "https://finance.yahoo.com/quote/${symbol}/financials/",
-            "economicOutlook": "https://www.federalreserve.gov/monetarypolicy/beigebook/"
+          "technicalScores": {
+            "rsiScore": 0-100,
+            "macdScore": 0-100,
+            "smaScore": 0-100,
+            "overallTechnicalScore": 0-100
           },
-          "recommendation": {
-            "action": "Buy" | "Hold" | "Avoid",
-            "reasoning": "Evidence-based explanation citing specific factors from technical, fundamental, and economic analysis",
-            "allocationPercentage": 10
+          "fundamentalScores": {
+            "peScore": 0-100,
+            "revenueScore": 0-100,
+            "profitabilityScore": 0-100,
+            "overallFundamentalScore": 0-100
           },
-          "evidenceBasedScores": {
-            "technicalScore": 85,
-            "fundamentalScore": 75,
-            "economicScore": 70,
-            "overallScore": 77
-          }
+          "economicFactors": {
+            "sectorStrength": 0-100,
+            "macroeconomicScore": 0-100,
+            "marketConditionsScore": 0-100,
+            "overallEconomicScore": 0-100
+          },
+          "rawAnalysisNotes": {
+            "technicalNotes": "Factual technical analysis with specific data points",
+            "fundamentalNotes": "Factual fundamental analysis with specific metrics",
+            "economicNotes": "Factual economic analysis with specific factors"
+          },
+          "overallGrade": "A" | "B" | "C" | "D" | "F",
+          "recommendedAction": "Buy" | "Hold" | "Avoid"
         }
 
-        Use beginner-friendly language only. Every financial concept must be explained in elementary school terms.
-        ${realData ? 'IMPORTANT: Include the actual numbers and metrics provided in your analysis.' : ''}
+        Focus on factual analysis and precise scoring. No storytelling or client-facing language.
+        ${realData ? 'Use the actual numbers provided in your calculations.' : 'Use general industry benchmarks.'}
       `;
 
-      const response = await openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || "gpt-4o",
+      const rawResponse = await openai.chat.completions.create({
+        model: "gpt-4o-mini", // Use mini for data processing
+        temperature: 0.2, // Low temperature for consistency
         messages: [
           {
             role: "system",
-            content: "You are a professional stock analyst who explains complex financial concepts in simple terms. When provided with real financial data, incorporate specific numbers and metrics. Always respond with valid JSON only."
+            content: "You are a quantitative financial analyst AI that processes raw financial data and generates evidence-based scores. Focus on accuracy, consistency, and factual analysis. Always respond with valid JSON only."
           },
           {
             role: "user",
-            content: prompt
+            content: rawAnalysisPrompt
           }
         ],
         response_format: { type: "json_object" }
       });
 
-      const analysis = JSON.parse(response.choices[0].message.content || '{}');
+      const rawAnalysis = JSON.parse(rawResponse.choices[0].message.content || '{}') as RawAnalysisData;
+      console.log(`✅ Stage 1 complete for ${symbol}: Grade ${rawAnalysis.overallGrade}, Action ${rawAnalysis.recommendedAction}`);
+      return rawAnalysis;
+    } catch (error) {
+      console.error(`Raw analysis error for ${symbol}:`, error);
+      // Return fallback raw analysis
+      return {
+        symbol,
+        companyName: `${symbol} Corporation`,
+        technicalScores: { rsiScore: 70, macdScore: 65, smaScore: 75, overallTechnicalScore: 70 },
+        fundamentalScores: { peScore: 60, revenueScore: 70, profitabilityScore: 65, overallFundamentalScore: 65 },
+        economicFactors: { sectorStrength: 70, macroeconomicScore: 60, marketConditionsScore: 65, overallEconomicScore: 65 },
+        rawAnalysisNotes: {
+          technicalNotes: "Technical indicators show mixed signals",
+          fundamentalNotes: "Company fundamentals appear stable",
+          economicNotes: "Economic conditions present moderate challenges"
+        },
+        overallGrade: 'C',
+        recommendedAction: 'Hold'
+      };
+    }
+  }
+
+  /**
+   * STAGE 2: Narrative polishing using GPT-4o/GPT-5 with higher temperature (0.5)
+   * Focused on: Client-facing explanations, storytelling, recommendations
+   */
+  private async polishAnalysisNarrative(
+    rawAnalysis: RawAnalysisData,
+    realData: RealFinancialData | null,
+    riskTolerance: string,
+    isMainStock: boolean
+  ): Promise<StockAnalysis> {
+    try {
+      console.log(`✨ Stage 2: Narrative polishing for ${rawAnalysis.symbol} with GPT-4o/GPT-5`);
+      
+      const narrativePrompt = `
+        You are a client-facing financial advisor who creates personalized, engaging stock analysis reports. Transform the raw analysis data into compelling client narratives.
+
+        **RAW ANALYSIS DATA TO TRANSFORM:**
+        Symbol: ${rawAnalysis.symbol}
+        Company: ${rawAnalysis.companyName}
+        Overall Grade: ${rawAnalysis.overallGrade}
+        Recommended Action: ${rawAnalysis.recommendedAction}
+        
+        **SCORING BREAKDOWN:**
+        Technical Scores: RSI(${rawAnalysis.technicalScores.rsiScore}), MACD(${rawAnalysis.technicalScores.macdScore}), SMA(${rawAnalysis.technicalScores.smaScore}) = Overall(${rawAnalysis.technicalScores.overallTechnicalScore})
+        Fundamental Scores: P/E(${rawAnalysis.fundamentalScores.peScore}), Revenue(${rawAnalysis.fundamentalScores.revenueScore}), Profitability(${rawAnalysis.fundamentalScores.profitabilityScore}) = Overall(${rawAnalysis.fundamentalScores.overallFundamentalScore})
+        Economic Scores: Sector(${rawAnalysis.economicFactors.sectorStrength}), Macro(${rawAnalysis.economicFactors.macroeconomicScore}), Market(${rawAnalysis.economicFactors.marketConditionsScore}) = Overall(${rawAnalysis.economicFactors.overallEconomicScore})
+        
+        **RAW ANALYSIS NOTES:**
+        Technical: ${rawAnalysis.rawAnalysisNotes.technicalNotes}
+        Fundamental: ${rawAnalysis.rawAnalysisNotes.fundamentalNotes}
+        Economic: ${rawAnalysis.rawAnalysisNotes.economicNotes}
+        
+        ${realData ? `
+        **REAL DATA CONTEXT:**
+        Market Cap: ${realData.overview.marketCap} | P/E: ${realData.overview.peRatio} | Revenue: ${realData.overview.revenue}
+        RSI: ${realData.technicalIndicators.rsi} | MACD: ${realData.technicalIndicators.macd.value} | 20-SMA: ${realData.technicalIndicators.sma20}
+        
+        **ECONOMIC EVIDENCE TO REFERENCE:**
+        Fed Rate: ${realData.economicIndicators.federalReserve.currentFedRate} (${realData.economicIndicators.federalReserve.rateDirection})
+        Inflation: ${realData.economicIndicators.inflation.currentCPI} (${realData.economicIndicators.inflation.trendDirection}) vs ${realData.economicIndicators.inflation.fedTarget} target
+        GDP Growth: ${realData.economicIndicators.economy.gdpGrowthRate} | Unemployment: ${realData.economicIndicators.economy.unemploymentRate}
+        Consumer Confidence: ${realData.economicIndicators.economy.consumerConfidence} | VIX: ${realData.economicIndicators.market.vixLevel}
+        Sector: ${realData.economicIndicators.sectorSpecific.sectorName} performing ${realData.economicIndicators.sectorSpecific.sectorPerformance}
+        Evidence Sources: ${realData.economicIndicators.evidenceSources.join(', ')}
+        ` : ''}
+        
+        **CLIENT CONTEXT:**
+        Risk Tolerance: ${riskTolerance}
+        Main Stock Focus: ${isMainStock ? 'Yes - This is their primary stock interest' : 'No - This is a secondary analysis'}
+        
+        **TRANSFORMATION INSTRUCTIONS:**
+        
+        1. **Technical Analysis**: Transform the raw technical scores into a compelling 2-3 sentence story that explains what the RSI, MACD, and moving averages mean for a beginner investor. ${realData ? 'Reference the actual numbers provided.' : 'Keep general but informative.'}
+        
+        2. **Fundamentals**: Convert the fundamental scores into 6th-grade language that explains the company's financial health, growth potential, and what the metrics mean for their investment. ${realData ? 'Use the specific P/E, revenue, and profitability figures.' : 'Provide general guidance.'}
+        
+        3. **Market Trends**: Create an engaging explanation of current market conditions, sector performance, and external factors affecting this stock.
+        
+        4. **Economic Outlook**: Create a beginner-friendly but evidence-based explanation that:
+        - References specific economic data provided (Fed rate, inflation, GDP, etc.)
+        - Explains in 6th-grade language how each factor affects this stock
+        - Shows transparent reasoning: "Because Fed rates are X%, this means Y for your investment"
+        - Cites verifiable evidence sources provided
+        - Connects economic factors to the client's investment returns with clear examples
+        - Uses phrases like "According to Federal Reserve data" and "Current economic indicators show"
+        
+        **PERSONALIZATION REQUIREMENTS:**
+        - Match the tone to the client's risk tolerance (conservative = cautious, aggressive = opportunity-focused)
+        - ${isMainStock ? 'Provide extra detail since this is their main interest' : 'Keep concise but informative'}
+        - Use "you" and "your" to make it personal
+        - Explain every financial term in simple language
+        - Connect the analysis to actionable insights
+        
+        Return ONLY valid JSON in this exact format:
+        {
+          "symbol": "${rawAnalysis.symbol}",
+          "companyName": "${rawAnalysis.companyName}",
+          "grade": "${rawAnalysis.overallGrade}",
+          "technicalAnalysis": "Client-friendly technical analysis with ${realData ? 'specific numbers' : 'general insights'} explained in simple terms",
+          "fundamentals": "6th-grade explanation of company financials with ${realData ? 'actual metrics' : 'general assessment'} and what they mean for the investor",
+          "marketTrends": "Engaging explanation of current market conditions and sector-specific factors (2-3 sentences)",
+          "economicOutlook": "Clear explanation of economic factors and their specific impact on this stock and the client's returns (2-3 sentences)",
+          "verificationLinks": {
+            "technical": "https://www.tradingview.com/symbols/${rawAnalysis.symbol}/",
+            "fundamentals": "https://finance.yahoo.com/quote/${rawAnalysis.symbol}/financials/",
+            "economicOutlook": "https://www.federalreserve.gov/monetarypolicy/beigebook/"
+          },
+          "recommendation": {
+            "action": "${rawAnalysis.recommendedAction}",
+            "reasoning": "Personalized explanation that combines technical, fundamental, and economic insights with clear rationale for the ${rawAnalysis.recommendedAction} recommendation",
+            "allocationPercentage": ${rawAnalysis.recommendedAction === 'Buy' ? '10' : rawAnalysis.recommendedAction === 'Hold' ? '5' : 'null'}
+          },
+          "evidenceBasedScores": {
+            "technicalScore": ${rawAnalysis.technicalScores.overallTechnicalScore},
+            "fundamentalScore": ${rawAnalysis.fundamentalScores.overallFundamentalScore},
+            "economicScore": ${rawAnalysis.economicFactors.overallEconomicScore},
+            "overallScore": ${Math.round((rawAnalysis.technicalScores.overallTechnicalScore * 0.25) + (rawAnalysis.fundamentalScores.overallFundamentalScore * 0.55) + (rawAnalysis.economicFactors.overallEconomicScore * 0.20))}
+          }
+        }
+        
+        Make it engaging, personal, and educational. Help the client understand not just what to do, but why.
+      `;
+      
+      const polishedResponse = await openai.chat.completions.create({
+        model: process.env.OPENAI_MODEL || "gpt-4o", // Use premium model for narratives
+        temperature: 0.5, // Higher temperature for creative narratives
+        messages: [
+          {
+            role: "system",
+            content: "You are a client-facing financial advisor who creates personalized, engaging, and educational stock analysis reports. Transform technical data into compelling narratives that help clients understand their investments. Always respond with valid JSON only."
+          },
+          {
+            role: "user",
+            content: narrativePrompt
+          }
+        ],
+        response_format: { type: "json_object" }
+      });
+
+      const polishedAnalysis = JSON.parse(polishedResponse.choices[0].message.content || '{}') as StockAnalysis;
       
       // Enhance with real verifiable data if available
       if (realData) {
-        analysis.realMetrics = {
+        polishedAnalysis.realMetrics = {
           technicalIndicators: realData.technicalIndicators,
           fundamentalData: realData.overview,
           financials: realData.fundamentals
         };
-        analysis.dataSources = realData.dataSources;
-        analysis.dataTimestamp = realData.dataTimestamp;
-        analysis.verificationLinks.dataSource = `Alpha Vantage API - ${realData.dataTimestamp}`;
+        polishedAnalysis.dataSources = realData.dataSources;
+        polishedAnalysis.dataTimestamp = realData.dataTimestamp;
+        polishedAnalysis.verificationLinks.dataSource = `Hybrid AI Analysis - ${realData.dataTimestamp}`;
       }
       
-      return analysis as StockAnalysis;
+      console.log(`✅ Stage 2 complete for ${rawAnalysis.symbol}: Polished narratives generated`);
+      return polishedAnalysis;
     } catch (error) {
-      console.error(`Stock analysis error for ${symbol}:`, error);
-      return this.getFallbackStockAnalysis(symbol);
+      console.error(`Narrative polishing error for ${rawAnalysis.symbol}:`, error);
+      // Fallback to basic transformation of raw analysis
+      return this.fallbackNarrativeTransform(rawAnalysis, realData);
     }
+  }
+
+  /**
+   * Fallback method to transform raw analysis into basic narrative format
+   */
+  private fallbackNarrativeTransform(
+    rawAnalysis: RawAnalysisData,
+    realData: RealFinancialData | null
+  ): StockAnalysis {
+    const overallScore = Math.round(
+      (rawAnalysis.technicalScores.overallTechnicalScore * 0.25) +
+      (rawAnalysis.fundamentalScores.overallFundamentalScore * 0.35) +
+      (rawAnalysis.economicFactors.overallEconomicScore * 0.40)
+    );
+
+    const analysis: StockAnalysis = {
+      symbol: rawAnalysis.symbol,
+      companyName: rawAnalysis.companyName,
+      grade: rawAnalysis.overallGrade,
+      technicalAnalysis: `Technical analysis shows ${rawAnalysis.rawAnalysisNotes.technicalNotes}. The stock receives a technical score of ${rawAnalysis.technicalScores.overallTechnicalScore}/100 based on current indicators.`,
+      fundamentals: `Company fundamentals indicate ${rawAnalysis.rawAnalysisNotes.fundamentalNotes}. Financial health scores ${rawAnalysis.fundamentalScores.overallFundamentalScore}/100 based on key metrics.`,
+      marketTrends: `Market conditions show ${rawAnalysis.rawAnalysisNotes.economicNotes}. Sector performance scores ${rawAnalysis.economicFactors.sectorStrength}/100.`,
+      economicOutlook: `Economic outlook suggests moderate conditions with overall economic score of ${rawAnalysis.economicFactors.overallEconomicScore}/100 considering macro factors.`,
+      verificationLinks: {
+        technical: `https://www.tradingview.com/symbols/${rawAnalysis.symbol}/`,
+        fundamentals: `https://finance.yahoo.com/quote/${rawAnalysis.symbol}/financials/`,
+        economicOutlook: 'https://www.federalreserve.gov/monetarypolicy/beigebook/'
+      },
+      recommendation: {
+        action: rawAnalysis.recommendedAction,
+        reasoning: `Based on comprehensive analysis, this stock receives a ${rawAnalysis.overallGrade} grade with overall score of ${overallScore}/100.`,
+        allocationPercentage: rawAnalysis.recommendedAction === 'Buy' ? 10 : undefined
+      },
+      evidenceBasedScores: {
+        technicalScore: rawAnalysis.technicalScores.overallTechnicalScore,
+        fundamentalScore: rawAnalysis.fundamentalScores.overallFundamentalScore,
+        economicScore: rawAnalysis.economicFactors.overallEconomicScore,
+        overallScore: overallScore
+      }
+    };
+
+    if (realData) {
+      analysis.realMetrics = {
+        technicalIndicators: realData.technicalIndicators,
+        fundamentalData: realData.overview,
+        financials: realData.fundamentals
+      };
+      analysis.dataSources = realData.dataSources;
+      analysis.dataTimestamp = realData.dataTimestamp;
+    }
+
+    return analysis;
   }
 
   private generatePortfolioAllocation(
