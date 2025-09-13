@@ -3,6 +3,7 @@ import { ChartLine, Users, Check, Clock, TrendingUp, Calculator, PieChart, Shiel
 import PortfolioForm from "@/components/portfolio-form";
 import EducationalContent from "@/components/educational-content";
 import SampleReport from "@/components/sample-report";
+import LimitedSpotsBanner from "@/components/limited-spots-banner";
 
 export default function Home() {
   return (
@@ -21,10 +22,12 @@ export default function Home() {
               </div>
             </div>
             <div className="hidden sm:flex items-center space-x-2">
-              <span className="bg-destructive text-destructive-foreground px-3 py-1 rounded-full text-sm font-semibold animate-pulse">
-                <Users className="w-3 h-3 inline mr-1" />
-                Limited Beta Access - Only 47 Spots Left!
-              </span>
+              <LimitedSpotsBanner 
+                variant="destructive" 
+                align="left"
+                className="mb-0"
+                data-testid="badge-header-limited"
+              />
             </div>
           </div>
         </div>

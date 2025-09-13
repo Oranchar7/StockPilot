@@ -15,6 +15,7 @@ import { insertSubmissionSchema } from "@shared/schema";
 import { ChartLine, Clock, Lightbulb, Check } from "lucide-react";
 import { z } from "zod";
 import ReportResults from "./report-results";
+import LimitedSpotsBanner from "./limited-spots-banner";
 
 const formSchema = insertSubmissionSchema.extend({
   email: z.string().email("Please enter a valid email address"),
@@ -142,12 +143,14 @@ export default function PortfolioForm() {
         <Card className="shadow-lg border border-border">
           <CardContent className="p-6 lg:p-8">
             <div className="mb-8">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-2xl font-bold text-foreground">Let's Build Your Personalized Report</h3>
-                <span className="bg-destructive text-destructive-foreground px-3 py-1 rounded-full text-sm font-semibold animate-pulse">
-                  <Clock className="w-3 h-3 inline mr-1" />
-                  Limited Spots - Join Now!
-                </span>
+              <div className="mb-4">
+                <h3 className="text-2xl font-bold text-foreground mb-2">Let's Build Your Personalized Report</h3>
+                <LimitedSpotsBanner 
+                  variant="destructive" 
+                  align="left" 
+                  className="mb-0"
+                  data-testid="badge-form-limited"
+                />
               </div>
               <div className="mb-4">
                 <div className="flex justify-between items-center mb-2">
