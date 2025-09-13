@@ -19,12 +19,18 @@ import {
   Download
 } from "lucide-react";
 
+interface StockGradeCard {
+  symbol: string;
+  grade: string;
+  tip: string;
+}
+
 interface ReportData {
   prospect: {
     email: string;
     mainStock: string;
   };
-  stockAnalysis: {
+  mainStockAnalysis: {
     symbol: string;
     grade: {
       grade: string;
@@ -39,6 +45,7 @@ interface ReportData {
       targetPrice?: number;
     };
   };
+  secondaryStocks: StockGradeCard[];
   portfolioAllocation: {
     vtax: number;
     sp500: number;
@@ -170,13 +177,13 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
           <CardHeader className="text-center">
             <div className="flex items-center justify-center space-x-4">
               <div className="text-4xl font-bold text-muted-foreground">
-                {reportData.stockAnalysis.symbol}
+                {reportData.mainStockAnalysis.symbol}
               </div>
               <Badge 
-                className={`text-2xl px-4 py-2 font-bold border-2 ${getGradeColor(reportData.stockAnalysis.grade.grade)}`}
-                data-testid={`grade-${reportData.stockAnalysis.grade.grade.toLowerCase()}`}
+                className={`text-2xl px-4 py-2 font-bold border-2 ${getGradeColor(reportData.mainStockAnalysis.grade.grade)}`}
+                data-testid={`grade-${reportData.mainStockAnalysis.grade.grade.toLowerCase()}`}
               >
-                Grade: {reportData.stockAnalysis.grade.grade}
+                Grade: {reportData.mainStockAnalysis.grade.grade}
               </Badge>
             </div>
             <CardTitle className="text-2xl">Stock Analysis Summary</CardTitle>
@@ -184,7 +191,7 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
           <CardContent className="space-y-6">
             <div className="text-center">
               <p className="text-lg text-muted-foreground">
-                {reportData.stockAnalysis.grade.explanation}
+                {reportData.mainStockAnalysis.grade.explanation}
               </p>
             </div>
             
@@ -195,7 +202,7 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
                   Technical Analysis
                 </h4>
                 <p className="text-sm text-muted-foreground">
-                  {reportData.stockAnalysis.technicalAnalysis}
+                  {reportData.mainStockAnalysis.technicalAnalysis}
                 </p>
               </div>
               
@@ -205,7 +212,7 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
                   Fundamentals
                 </h4>
                 <p className="text-sm text-muted-foreground">
-                  {reportData.stockAnalysis.fundamentals}
+                  {reportData.mainStockAnalysis.fundamentals}
                 </p>
               </div>
             </div>
@@ -213,14 +220,47 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
               <h4 className="font-semibold text-foreground mb-2 flex items-center">
                 <Target className="h-4 w-4 mr-2 text-primary" />
-                Our Recommendation: {reportData.stockAnalysis.recommendation.action}
+                Our Recommendation: {reportData.mainStockAnalysis.recommendation.action}
               </h4>
               <p className="text-sm text-muted-foreground">
-                {reportData.stockAnalysis.recommendation.reasoning}
+                {reportData.mainStockAnalysis.recommendation.reasoning}
               </p>
             </div>
           </CardContent>
         </Card>
+
+        {/* Secondary Stocks - Grade Cards */}
+        {reportData.secondaryStocks && reportData.secondaryStocks.length > 0 && (
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Lightbulb className="h-6 w-6 text-primary" />
+                <span>Your Other Holdings</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid md:grid-cols-2 gap-4">
+                {reportData.secondaryStocks.map((stock) => (
+                  <div key={stock.symbol} className="border border-border rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="font-semibold text-foreground text-lg">{stock.symbol}</h4>
+                      <Badge 
+                        className={`${getGradeColor(stock.grade)} border`} 
+                        variant="outline"
+                        data-testid={`badge-secondary-grade-${stock.symbol}`}
+                      >
+                        {stock.grade}
+                      </Badge>
+                    </div>
+                    <p className="text-muted-foreground text-sm" data-testid={`tip-secondary-${stock.symbol}`}>
+                      {stock.tip}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Portfolio Allocation */}
         <Card className="mb-8">

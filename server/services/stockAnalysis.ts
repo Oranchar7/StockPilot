@@ -10,25 +10,9 @@ export interface StockGrade {
   score: number;
 }
 
-export interface TechnicalAnalysis {
-  supportLevel: number;
-  resistanceLevel: number;
-  trend: 'Bullish' | 'Bearish' | 'Neutral';
-  momentum: string;
-  movingAverages: {
-    sma50: number;
-    sma200: number;
-  };
-}
-
-export interface Fundamentals {
-  revenueGrowth: number;
-  profitMargin: number;
-  freeCashFlow: string;
-  debtRatio: number;
-  peRatio: number;
-  sector: string;
-}
+// Updated to use strings for better UI display
+export type TechnicalAnalysis = string;
+export type Fundamentals = string;
 
 export interface StockRecommendation {
   action: 'Buy' | 'Hold' | 'Avoid';
@@ -39,8 +23,8 @@ export interface StockRecommendation {
 export interface CompleteStockAnalysis {
   symbol: string;
   grade: StockGrade;
-  technicalAnalysis: TechnicalAnalysis;
-  fundamentals: Fundamentals;
+  technicalAnalysis: string;
+  fundamentals: string;
   recommendation: StockRecommendation;
   marketTrends: string;
   verificationLinks: {
@@ -61,24 +45,8 @@ export class StockAnalysisService {
             "grade": "A" | "B" | "C" | "D" | "F",
             "score": number (0-100)
           },
-          "technicalAnalysis": {
-            "supportLevel": number,
-            "resistanceLevel": number,
-            "trend": "Bullish" | "Bearish" | "Neutral",
-            "momentum": "string description",
-            "movingAverages": {
-              "sma50": number,
-              "sma200": number
-            }
-          },
-          "fundamentals": {
-            "revenueGrowth": number (percentage),
-            "profitMargin": number (percentage),
-            "freeCashFlow": "string with amount",
-            "debtRatio": number (decimal),
-            "peRatio": number,
-            "sector": "string"
-          },
+          "technicalAnalysis": "comprehensive technical analysis description including support/resistance levels, trend direction, momentum, and moving averages in beginner-friendly language (2-3 sentences)",
+          "fundamentals": "comprehensive fundamental analysis description including revenue growth, profit margins, cash flow, debt levels, valuation metrics, and sector outlook in beginner-friendly language (2-3 sentences)",
           "recommendation": {
             "action": "Buy" | "Hold" | "Avoid",
             "reasoning": "detailed explanation",
@@ -130,24 +98,8 @@ export class StockAnalysisService {
         grade: randomGrade,
         score: Math.floor(Math.random() * 100)
       },
-      technicalAnalysis: {
-        supportLevel: Math.floor(Math.random() * 200) + 50,
-        resistanceLevel: Math.floor(Math.random() * 300) + 150,
-        trend: Math.random() > 0.5 ? 'Bullish' : 'Bearish',
-        momentum: 'Strong upward momentum with recent breakout above resistance levels',
-        movingAverages: {
-          sma50: Math.floor(Math.random() * 250) + 100,
-          sma200: Math.floor(Math.random() * 200) + 80
-        }
-      },
-      fundamentals: {
-        revenueGrowth: Math.floor(Math.random() * 30) + 5,
-        profitMargin: Math.floor(Math.random() * 40) + 10,
-        freeCashFlow: `$${Math.floor(Math.random() * 100)}B`,
-        debtRatio: Math.round((Math.random() * 0.5) * 100) / 100,
-        peRatio: Math.floor(Math.random() * 30) + 10,
-        sector: 'Technology'
-      },
+      technicalAnalysis: 'The stock is showing bullish momentum with strong support at recent lows and resistance near 52-week highs. Moving averages indicate an upward trend with price trading above both 50-day and 200-day averages.',
+      fundamentals: 'Strong revenue growth of 15-25% annually with healthy profit margins around 20-30%. The company maintains solid cash flow generation and manageable debt levels. Current valuation appears reasonable given growth prospects in the technology sector.',
       recommendation: {
         action: randomGrade <= 'B' ? 'Buy' : randomGrade === 'C' ? 'Hold' : 'Avoid',
         reasoning: `Based on technical analysis and fundamentals, this stock shows ${randomGrade <= 'B' ? 'strong' : 'weak'} performance indicators.`,

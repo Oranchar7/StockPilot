@@ -22,12 +22,19 @@ export interface PortfolioAllocation {
   totalCapital: number;
 }
 
+export interface StockGradeCard {
+  symbol: string;
+  grade: string;
+  tip: string;
+}
+
 export interface PersonalizedReport {
   prospect: {
     email: string;
     mainStock: string;
   };
-  stockAnalysis: CompleteStockAnalysis;
+  mainStockAnalysis: CompleteStockAnalysis;
+  secondaryStocks: StockGradeCard[];
   portfolioAllocation: PortfolioAllocation;
   vtaxBenefits: string;
   sp500Benefits: string;
@@ -136,6 +143,20 @@ export class ReportGeneratorService {
     };
   }
 
+  generateStockTip(analysis: CompleteStockAnalysis): string {
+    const { grade, recommendation } = analysis;
+    
+    if (recommendation.action === 'Buy' && ['A', 'A+', 'B+'].includes(grade.grade)) {
+      return `Strong ${grade.grade} grade stock - Consider increasing your position when market conditions are favorable.`;
+    } else if (recommendation.action === 'Buy') {
+      return `${grade.grade} grade with buy signal - Good for diversification but watch for entry points.`;
+    } else if (recommendation.action === 'Hold') {
+      return `${grade.grade} grade - Hold your current position and monitor quarterly earnings.`;
+    } else {
+      return `${grade.grade} grade - Consider reducing position size or exploring alternatives.`;
+    }
+  }
+
   async generatePersonalizedReport(
     submission: Submission, 
     stockAnalyses: CompleteStockAnalysis[]
@@ -146,6 +167,16 @@ export class ReportGeneratorService {
     if (!mainAnalysis) {
       throw new Error('No stock analysis available');
     }
+
+    // Get secondary stocks (all except main stock)
+    const secondaryAnalyses = stockAnalyses.filter(a => a.symbol !== mainAnalysis.symbol);
+    
+    // Generate tips for secondary stocks
+    const secondaryStocks: StockGradeCard[] = secondaryAnalyses.map(analysis => ({
+      symbol: analysis.symbol,
+      grade: analysis.grade.grade,
+      tip: this.generateStockTip(analysis)
+    }));
 
     const portfolioAllocation = this.generatePortfolioAllocation(
       submission.riskTolerance, 
@@ -210,7 +241,8 @@ export class ReportGeneratorService {
           email: submission.email,
           mainStock: mainStock
         },
-        stockAnalysis: mainAnalysis,
+        mainStockAnalysis: mainAnalysis,
+        secondaryStocks,
         portfolioAllocation,
         vtaxBenefits: generatedContent.vtaxBenefits || "VTAX provides broad market diversification with low fees, reducing risk while maintaining growth potential.",
         sp500Benefits: generatedContent.sp500Benefits || "S&P 500 offers exposure to America's largest companies with a proven long-term track record.",
@@ -231,7 +263,8 @@ export class ReportGeneratorService {
           email: submission.email,
           mainStock: mainStock
         },
-        stockAnalysis: mainAnalysis,
+        mainStockAnalysis: mainAnalysis,
+        secondaryStocks,
         portfolioAllocation,
         vtaxBenefits: "VTAX provides broad market diversification with low fees, reducing risk while maintaining growth potential.",
         sp500Benefits: "S&P 500 offers exposure to America's largest companies with a proven long-term track record.",
