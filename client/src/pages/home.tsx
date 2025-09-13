@@ -65,7 +65,7 @@ export default function Home() {
               className="bg-white text-primary px-8 py-4 rounded-lg text-lg font-bold hover:bg-blue-50 transition-colors shadow-lg"
               data-testid="button-get-report"
             >
-              🚀 Get My Free Report
+              🚀 Sign Up Now
             </button>
             <p className="text-blue-100 text-sm">
               ⚡ Takes 2 minutes • 📧 Delivered instantly
