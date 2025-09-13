@@ -29,12 +29,15 @@ export const stockAnalyses = pgTable("stock_analyses", {
   grade: text("grade").notNull(),
   technicalAnalysis: text("technical_analysis").notNull(),
   fundamentals: text("fundamentals").notNull(),
+  marketTrends: text("market_trends"),
+  economicOutlook: text("economic_outlook"),
   recommendation: text("recommendation").notNull(),
   reasoning: text("reasoning").notNull(),
   realMetrics: jsonb("real_metrics"),
   dataSources: jsonb("data_sources"),
   dataTimestamp: timestamp("data_timestamp"),
   verificationLinks: jsonb("verification_links"),
+  evidenceBasedScores: jsonb("evidence_based_scores"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

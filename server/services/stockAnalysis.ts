@@ -13,15 +13,23 @@ export interface StockAnalysis {
   technicalAnalysis: string;
   fundamentals: string;
   marketTrends: string;
+  economicOutlook: string;
   verificationLinks: {
     technical: string;
     fundamentals: string;
+    economicOutlook: string;
     dataSource?: string;
   };
   recommendation: {
     action: 'Buy' | 'Hold' | 'Avoid';
     reasoning: string;
     allocationPercentage?: number;
+  };
+  evidenceBasedScores: {
+    technicalScore: number;
+    fundamentalScore: number;
+    economicScore: number;
+    overallScore: number;
   };
   // Real verifiable data fields
   realMetrics?: {
@@ -227,33 +235,43 @@ export class StockAnalysisService {
         ` : `**NO REAL DATA AVAILABLE:** Provide general analysis without specific numbers.`}
 
         **Technical Analysis**: ${realData ? 
-          'Use the real RSI, MACD, and moving average data above. Explain what these specific numbers mean in plain English.' : 
-          'Summarize in plain English without specific numbers.'}
+          'EVIDENCE-BASED ANALYSIS REQUIRED: Use the real RSI, MACD, and moving average data above. For each indicator, explicitly state: "Based on RSI of [value], this means [interpretation]. Based on MACD of [value], this indicates [interpretation]. Based on 20-day SMA of [value] vs 50-day SMA of [value], this shows [interpretation]." Then provide an overall technical assessment with specific supporting evidence.' : 
+          'Provide technical analysis in plain English, clearly stating this is general analysis without specific data.'}
 
         **Fundamentals**: ${realData ? 
-          'Use the real P/E ratio, revenue, profit margin, and other metrics above. Explain these actual numbers in 6th grade terms.' : 
-          'Break down company financials in simple terms like for a 6th grader.'}
+          'EVIDENCE-BASED ANALYSIS REQUIRED: Use the real P/E ratio, revenue, profit margin, and other metrics above. For each metric, explicitly state: "Based on P/E ratio of [value], this indicates [interpretation]. Based on revenue of [value], this shows [interpretation]. Based on profit margin of [value], this means [interpretation]." Explain these actual numbers in 6th grade terms with clear evidence supporting each conclusion.' : 
+          'Break down company financials in simple terms like for a 6th grader, clearly noting this is general analysis without specific data.'}
 
-        **Market Trends/Current Climate**: Explain external factors like sector strength, economic climate, or news affecting this stock.
+        **Market Trends/Current Climate**: Explain external factors like sector strength, economic climate, or news affecting this stock. State specific market conditions and their impact.
 
-        **Grade**: Assign A, B, C, D, or F, based on combined Technical + Fundamentals + Trends.
+        **Economic Outlook**: Analyze current economic conditions and their specific impact on this stock. Include factors like: Federal Reserve policy, inflation trends, economic growth outlook, sector-specific economic conditions. Provide verifiable economic indicators that support your assessment.
+
+        **Grade**: Assign A, B, C, D, or F, based on combined Technical (25%) + Fundamentals (35%) + Market Trends (20%) + Economic Outlook (20%). Show the breakdown of scoring for transparency.
 
         Return ONLY valid JSON in this exact format:
         {
           "symbol": "${symbol}",
           "companyName": "Full Company Name",
           "grade": "A" | "B" | "C" | "D" | "F",
-          "technicalAnalysis": "${realData ? 'Technical analysis using the specific RSI, MACD, and SMA values provided above' : 'Plain English technical summary (2-3 sentences)'}",
-          "fundamentals": "${realData ? 'Fundamental analysis using the specific P/E, revenue, profit margin, and other metrics provided above' : '6th grade level fundamental explanation (2-3 sentences)'}",
-          "marketTrends": "External factors and market climate (1-2 sentences)",
+          "technicalAnalysis": "${realData ? 'Evidence-based technical analysis explicitly citing the specific RSI, MACD, and SMA values provided and what each indicates' : 'Plain English technical summary noting lack of specific data'}",
+          "fundamentals": "${realData ? 'Evidence-based fundamental analysis explicitly citing the specific P/E, revenue, profit margin and other metrics provided and what each means' : '6th grade level fundamental explanation noting lack of specific data'}",
+          "marketTrends": "Current market conditions and sector-specific factors affecting this stock (2-3 sentences)",
+          "economicOutlook": "Current economic conditions analysis with specific factors like Fed policy, inflation, economic growth that impact this stock (2-3 sentences)",
           "verificationLinks": {
             "technical": "https://www.tradingview.com/symbols/${symbol}/",
-            "fundamentals": "https://finance.yahoo.com/quote/${symbol}/financials/"
+            "fundamentals": "https://finance.yahoo.com/quote/${symbol}/financials/",
+            "economicOutlook": "https://www.federalreserve.gov/monetarypolicy/beigebook/"
           },
           "recommendation": {
             "action": "Buy" | "Hold" | "Avoid",
-            "reasoning": "Simple explanation of why this action is recommended",
+            "reasoning": "Evidence-based explanation citing specific factors from technical, fundamental, and economic analysis",
             "allocationPercentage": 10
+          },
+          "evidenceBasedScores": {
+            "technicalScore": 85,
+            "fundamentalScore": 75,
+            "economicScore": 70,
+            "overallScore": 77
           }
         }
 
@@ -398,14 +416,22 @@ export class StockAnalysisService {
       technicalAnalysis: 'The stock has shown steady momentum with price trading above key support levels. Recent volume patterns suggest growing investor interest.',
       fundamentals: 'This company makes good money each year and has been growing steadily. They don\'t have too much debt, which is healthy for a business.',
       marketTrends: 'The sector is performing well with positive economic conditions supporting growth.',
+      economicOutlook: 'Current economic conditions show mixed signals with inflation moderating but market volatility persisting.',
       verificationLinks: {
         technical: `https://www.tradingview.com/symbols/${symbol}/`,
-        fundamentals: `https://finance.yahoo.com/quote/${symbol}/financials/`
+        fundamentals: `https://finance.yahoo.com/quote/${symbol}/financials/`,
+        economicOutlook: 'https://www.federalreserve.gov/monetarypolicy/beigebook/'
       },
       recommendation: {
         action: randomGrade <= 'B' ? 'Buy' : randomGrade === 'C' ? 'Hold' : 'Avoid',
-        reasoning: `Based on the ${randomGrade} grade from technical and fundamental analysis, this stock shows ${randomGrade <= 'B' ? 'strong' : 'weak'} potential.`,
+        reasoning: `Based on the ${randomGrade} grade from technical, fundamental, and economic analysis, this stock shows ${randomGrade <= 'B' ? 'strong' : 'weak'} potential.`,
         allocationPercentage: randomGrade <= 'C' ? 10 : undefined
+      },
+      evidenceBasedScores: {
+        technicalScore: Math.floor(Math.random() * 100),
+        fundamentalScore: Math.floor(Math.random() * 100),
+        economicScore: Math.floor(Math.random() * 100),
+        overallScore: Math.floor(Math.random() * 100)
       }
     };
   }
