@@ -25,16 +25,26 @@ const formSchema = insertSubmissionSchema.extend({
     .refine((val) => parseFloat(val) >= 100, "Minimum investment amount is $100"),
   riskTolerance: z.enum(["conservative", "moderate", "aggressive"], {
     required_error: "Please select your risk tolerance"
-  })
-}).refine((data) => {
+  }),
+  interestedStock: z.string().transform((val) => val.trim().toUpperCase())
+}).superRefine((data, ctx) => {
   if (data.ownsStocks) {
-    return data.stock1 && data.stock1.length > 0;
+    if (!data.stock1 || data.stock1.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please specify a stock for analysis",
+        path: ["stock1"]
+      });
+    }
   } else {
-    return data.interestedStock && data.interestedStock.length > 0;
+    if (!data.interestedStock || data.interestedStock.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please specify a stock for analysis",
+        path: ["interestedStock"]
+      });
+    }
   }
-}, {
-  message: "Please specify a stock for analysis",
-  path: ["stock1"] // Will be overridden by field-specific errors
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -74,11 +84,6 @@ export default function PortfolioForm() {
     if (watchedValues.ownsStocks && watchedValues.stock1) progress += 20;
     if (!watchedValues.ownsStocks && watchedValues.interestedStock) progress += 20;
     if (watchedValues.riskTolerance) progress += 20;
-    return Math.min(progress, 100);
-    if (watchedValues.ownsStocks !== undefined) progress += 20;
-    if (watchedValues.riskTolerance) progress += 20;
-    if (watchedValues.ownsStocks && watchedValues.stock1) progress += 20;
-    if (!watchedValues.ownsStocks) progress += 20;
     return Math.min(progress, 100);
   };
 
@@ -290,7 +295,12 @@ export default function PortfolioForm() {
                       placeholder="e.g., AAPL, TSLA, GOOGL, MSFT"
                       data-testid="input-interested-stock"
                       {...form.register("interestedStock", {
-                        onChange: () => setProgress(calculateProgress())
+                        onChange: (e) => {
+                          // Normalize ticker symbol: trim and uppercase
+                          const value = e.target.value.trim().toUpperCase();
+                          e.target.value = value;
+                          setProgress(calculateProgress());
+                        }
                       })}
                     />
                     <p className="text-xs text-muted-foreground">
