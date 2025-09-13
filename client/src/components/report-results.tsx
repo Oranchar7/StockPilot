@@ -39,12 +39,41 @@ interface ReportData {
     verificationLinks: {
       technical: string;
       fundamentals: string;
+      dataSource?: string;
     };
     recommendation: {
       action: string;
       reasoning: string;
       allocationPercentage?: number;
     };
+    realMetrics?: {
+      technicalIndicators: {
+        rsi: string;
+        macd: { value: string; signal: string; histogram: string };
+        sma20: string;
+        sma50: string;
+      };
+      fundamentalData: {
+        marketCap: string;
+        peRatio: string;
+        eps: string;
+        revenue: string;
+        profitMargin: string;
+        dividendYield: string;
+        beta: string;
+        week52High: string;
+        week52Low: string;
+      };
+      financials: {
+        latestRevenue: string;
+        latestNetIncome: string;
+        totalAssets: string;
+        totalLiabilities: string;
+        cashPosition: string;
+      };
+    };
+    dataSources?: string[];
+    dataTimestamp?: string;
   };
   secondaryStocks: StockGradeCard[];
   portfolioAllocation: {
@@ -220,6 +249,19 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
                 <p className="text-sm text-muted-foreground">
                   {reportData.mainStockAnalysis.technicalAnalysis}
                 </p>
+                
+                {/* Display real technical indicators if available */}
+                {reportData.mainStockAnalysis.realMetrics?.technicalIndicators && (
+                  <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <h5 className="font-medium text-blue-900 mb-2">📊 Real Technical Data</h5>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div><strong>RSI:</strong> {reportData.mainStockAnalysis.realMetrics.technicalIndicators.rsi}</div>
+                      <div><strong>20-day SMA:</strong> ${reportData.mainStockAnalysis.realMetrics.technicalIndicators.sma20}</div>
+                      <div><strong>50-day SMA:</strong> ${reportData.mainStockAnalysis.realMetrics.technicalIndicators.sma50}</div>
+                      <div><strong>MACD:</strong> {reportData.mainStockAnalysis.realMetrics.technicalIndicators.macd.value}</div>
+                    </div>
+                  </div>
+                )}
               </div>
               
               <div className="space-y-3">
@@ -230,8 +272,34 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
                 <p className="text-sm text-muted-foreground">
                   {reportData.mainStockAnalysis.fundamentals}
                 </p>
+                
+                {/* Display real fundamental data if available */}
+                {reportData.mainStockAnalysis.realMetrics?.fundamentalData && (
+                  <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                    <h5 className="font-medium text-green-900 mb-2">💰 Real Financial Data</h5>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div><strong>Market Cap:</strong> {reportData.mainStockAnalysis.realMetrics.fundamentalData.marketCap}</div>
+                      <div><strong>P/E Ratio:</strong> {reportData.mainStockAnalysis.realMetrics.fundamentalData.peRatio}</div>
+                      <div><strong>Revenue:</strong> {reportData.mainStockAnalysis.realMetrics.fundamentalData.revenue}</div>
+                      <div><strong>EPS:</strong> ${reportData.mainStockAnalysis.realMetrics.fundamentalData.eps}</div>
+                      <div><strong>Profit Margin:</strong> {reportData.mainStockAnalysis.realMetrics.fundamentalData.profitMargin}</div>
+                      <div><strong>Dividend Yield:</strong> {reportData.mainStockAnalysis.realMetrics.fundamentalData.dividendYield}</div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
+            
+            {/* Data Sources and Timestamp */}
+            {reportData.mainStockAnalysis.dataSources && reportData.mainStockAnalysis.dataTimestamp && (
+              <div className="mt-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                <h5 className="font-medium text-gray-900 mb-2">📋 Data Verification</h5>
+                <div className="text-xs text-gray-600 space-y-1">
+                  <div><strong>Sources:</strong> {reportData.mainStockAnalysis.dataSources.join(', ')}</div>
+                  <div><strong>Last Updated:</strong> {new Date(reportData.mainStockAnalysis.dataTimestamp).toLocaleString()}</div>
+                </div>
+              </div>
+            )}
 
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
               <h4 className="font-semibold text-foreground mb-2 flex items-center">

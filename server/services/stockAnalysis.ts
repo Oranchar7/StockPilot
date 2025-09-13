@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { AlphaVantageService, RealFinancialData } from './alphaVantageService.js';
 
 // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ 
@@ -15,12 +16,42 @@ export interface StockAnalysis {
   verificationLinks: {
     technical: string;
     fundamentals: string;
+    dataSource?: string;
   };
   recommendation: {
     action: 'Buy' | 'Hold' | 'Avoid';
     reasoning: string;
     allocationPercentage?: number;
   };
+  // Real verifiable data fields
+  realMetrics?: {
+    technicalIndicators: {
+      rsi: string;
+      macd: { value: string; signal: string; histogram: string };
+      sma20: string;
+      sma50: string;
+    };
+    fundamentalData: {
+      marketCap: string;
+      peRatio: string;
+      eps: string;
+      revenue: string;
+      profitMargin: string;
+      dividendYield: string;
+      beta: string;
+      week52High: string;
+      week52Low: string;
+    };
+    financials: {
+      latestRevenue: string;
+      latestNetIncome: string;
+      totalAssets: string;
+      totalLiabilities: string;
+      cashPosition: string;
+    };
+  };
+  dataSources?: string[];
+  dataTimestamp?: string;
 }
 
 export interface PortfolioAllocation {
@@ -68,6 +99,12 @@ export interface PersonalizedReport {
 }
 
 export class StockAnalysisService {
+  private alphaVantageService: AlphaVantageService;
+
+  constructor() {
+    this.alphaVantageService = new AlphaVantageService();
+  }
+
   async generatePersonalizedReport(
     email: string,
     capitalAmount: number,
@@ -81,7 +118,7 @@ export class StockAnalysisService {
         stocks = ['AAPL']; // Default stock for analysis
       }
       
-      // Analyze each stock according to master prompt
+      // Analyze each stock according to master prompt with real data
       const stockAnalyses: StockAnalysis[] = [];
       for (const stock of stocks) {
         const analysis = await this.analyzeIndividualStock(stock, riskTolerance, mainStock === stock);
@@ -152,12 +189,50 @@ export class StockAnalysisService {
     isMainStock: boolean = false
   ): Promise<StockAnalysis> {
     try {
+      // Fetch real financial data from Alpha Vantage
+      let realData: RealFinancialData | null = null;
+      try {
+        realData = await this.alphaVantageService.getRealFinancialData(symbol);
+        console.log(`✅ Real financial data fetched for ${symbol}`);
+      } catch (error) {
+        console.warn(`⚠️ Could not fetch real data for ${symbol}, using AI analysis only:`, error);
+      }
+      
       const prompt = `
         You are an AI system that generates personalized stock analysis reports. Analyze the stock ${symbol} and follow these instructions exactly:
 
-        **Technical Analysis**: Summarize in plain English. Example: "The stock price has been trending upward in the last 6 months, which often signals growing investor confidence."
+        ${realData ? `
+        **REAL FINANCIAL DATA PROVIDED:**
+        Market Cap: ${realData.overview.marketCap}
+        P/E Ratio: ${realData.overview.peRatio}
+        EPS: ${realData.overview.eps}
+        Revenue (TTM): ${realData.overview.revenue}
+        Profit Margin: ${realData.overview.profitMargin}
+        
+        **TECHNICAL INDICATORS:**
+        RSI (14-day): ${realData.technicalIndicators.rsi}
+        MACD: ${realData.technicalIndicators.macd.value}
+        20-day SMA: ${realData.technicalIndicators.sma20}
+        50-day SMA: ${realData.technicalIndicators.sma50}
+        
+        **FUNDAMENTAL METRICS:**
+        Latest Revenue: ${realData.fundamentals.latestRevenue}
+        Net Income: ${realData.fundamentals.latestNetIncome}
+        Total Assets: ${realData.fundamentals.totalAssets}
+        Cash Position: ${realData.fundamentals.cashPosition}
+        
+        Data Source: ${realData.dataSources.join(', ')}
+        
+        **INSTRUCTIONS:** Use these REAL numbers in your analysis. Be specific about the actual values.
+        ` : `**NO REAL DATA AVAILABLE:** Provide general analysis without specific numbers.`}
 
-        **Fundamentals**: Break down company financials (Revenue, EPS, Debt, etc.) in simple terms like for a 6th grader. Example: "This company earns $10 billion a year. That's good because it shows strong sales."
+        **Technical Analysis**: ${realData ? 
+          'Use the real RSI, MACD, and moving average data above. Explain what these specific numbers mean in plain English.' : 
+          'Summarize in plain English without specific numbers.'}
+
+        **Fundamentals**: ${realData ? 
+          'Use the real P/E ratio, revenue, profit margin, and other metrics above. Explain these actual numbers in 6th grade terms.' : 
+          'Break down company financials in simple terms like for a 6th grader.'}
 
         **Market Trends/Current Climate**: Explain external factors like sector strength, economic climate, or news affecting this stock.
 
@@ -168,8 +243,8 @@ export class StockAnalysisService {
           "symbol": "${symbol}",
           "companyName": "Full Company Name",
           "grade": "A" | "B" | "C" | "D" | "F",
-          "technicalAnalysis": "Plain English technical summary (2-3 sentences)",
-          "fundamentals": "6th grade level fundamental explanation (2-3 sentences)",
+          "technicalAnalysis": "${realData ? 'Technical analysis using the specific RSI, MACD, and SMA values provided above' : 'Plain English technical summary (2-3 sentences)'}",
+          "fundamentals": "${realData ? 'Fundamental analysis using the specific P/E, revenue, profit margin, and other metrics provided above' : '6th grade level fundamental explanation (2-3 sentences)'}",
           "marketTrends": "External factors and market climate (1-2 sentences)",
           "verificationLinks": {
             "technical": "https://www.tradingview.com/symbols/${symbol}/",
@@ -183,6 +258,7 @@ export class StockAnalysisService {
         }
 
         Use beginner-friendly language only. Every financial concept must be explained in elementary school terms.
+        ${realData ? 'IMPORTANT: Include the actual numbers and metrics provided in your analysis.' : ''}
       `;
 
       const response = await openai.chat.completions.create({
@@ -190,7 +266,7 @@ export class StockAnalysisService {
         messages: [
           {
             role: "system",
-            content: "You are a professional stock analyst who explains complex financial concepts in simple terms. Always respond with valid JSON only."
+            content: "You are a professional stock analyst who explains complex financial concepts in simple terms. When provided with real financial data, incorporate specific numbers and metrics. Always respond with valid JSON only."
           },
           {
             role: "user",
@@ -201,6 +277,19 @@ export class StockAnalysisService {
       });
 
       const analysis = JSON.parse(response.choices[0].message.content || '{}');
+      
+      // Enhance with real verifiable data if available
+      if (realData) {
+        analysis.realMetrics = {
+          technicalIndicators: realData.technicalIndicators,
+          fundamentalData: realData.overview,
+          financials: realData.fundamentals
+        };
+        analysis.dataSources = realData.dataSources;
+        analysis.dataTimestamp = realData.dataTimestamp;
+        analysis.verificationLinks.dataSource = `Alpha Vantage API - ${realData.dataTimestamp}`;
+      }
+      
       return analysis as StockAnalysis;
     } catch (error) {
       console.error(`Stock analysis error for ${symbol}:`, error);
