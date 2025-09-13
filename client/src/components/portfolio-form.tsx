@@ -523,6 +523,9 @@ export default function PortfolioForm() {
                     <p className="text-xs text-muted-foreground">
                       Choose your primary stock for detailed analysis
                     </p>
+                    {form.formState.errors.stock1 && (
+                      <p className="text-sm text-destructive">{form.formState.errors.stock1.message}</p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
