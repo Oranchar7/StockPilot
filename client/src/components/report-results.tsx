@@ -26,44 +26,60 @@ interface StockGradeCard {
 }
 
 interface ReportData {
-  prospect: {
-    email: string;
-    mainStock: string;
-  };
+  clientEmail: string;
+  capitalAmount: number;
+  riskTolerance: 'conservative' | 'moderate' | 'aggressive';
   mainStockAnalysis: {
     symbol: string;
-    grade: {
-      grade: string;
-      score: number;
-      explanation: string;
-    };
+    companyName: string;
+    grade: string;
     technicalAnalysis: string;
     fundamentals: string;
+    marketTrends: string;
+    verificationLinks: {
+      technical: string;
+      fundamentals: string;
+    };
     recommendation: {
       action: string;
       reasoning: string;
-      targetPrice?: number;
+      allocationPercentage?: number;
     };
   };
   secondaryStocks: StockGradeCard[];
   portfolioAllocation: {
-    vtax: number;
-    sp500: number;
-    blueChip: number;
-    growth: number;
-    dividend: number;
-    vtaxDollars: number;
-    sp500Dollars: number;
-    blueChipDollars: number;
-    growthDollars: number;
-    dividendDollars: number;
-    totalCapital: number;
+    vtaxAllocation: number;
+    spAllocation: number;
+    stocksAllocation: number;
+    stocks: Array<{
+      symbol: string;
+      percentage: number;
+      dollarAmount: number;
+    }>;
   };
   vtaxBenefits: string;
   sp500Benefits: string;
-  summary: string;
+  actionableRecommendations: string[];
+  summaryRecommendations: string;
   nextSteps: string[];
   disclaimer: string;
+  stockAnalyses: Array<{
+    symbol: string;
+    companyName: string;
+    grade: string;
+    technicalAnalysis: string;
+    fundamentals: string;
+    marketTrends: string;
+    verificationLinks: {
+      technical: string;
+      fundamentals: string;
+    };
+    recommendation: {
+      action: string;
+      reasoning: string;
+      allocationPercentage?: number;
+    };
+  }>;
 }
 
 interface ReportResultsProps {
@@ -180,10 +196,10 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
                 {reportData.mainStockAnalysis.symbol}
               </div>
               <Badge 
-                className={`text-2xl px-4 py-2 font-bold border-2 ${getGradeColor(reportData.mainStockAnalysis.grade.grade)}`}
-                data-testid={`grade-${reportData.mainStockAnalysis.grade.grade.toLowerCase()}`}
+                className={`text-2xl px-4 py-2 font-bold border-2 ${getGradeColor(reportData.mainStockAnalysis.grade)}`}
+                data-testid={`grade-${reportData.mainStockAnalysis.grade.toLowerCase()}`}
               >
-                Grade: {reportData.mainStockAnalysis.grade.grade}
+                Grade: {reportData.mainStockAnalysis.grade}
               </Badge>
             </div>
             <CardTitle className="text-2xl">Stock Analysis Summary</CardTitle>
@@ -191,7 +207,7 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
           <CardContent className="space-y-6">
             <div className="text-center">
               <p className="text-lg text-muted-foreground">
-                {reportData.mainStockAnalysis.grade.explanation}
+                {reportData.mainStockAnalysis.companyName} - {reportData.mainStockAnalysis.marketTrends}
               </p>
             </div>
             
@@ -270,57 +286,57 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
               Your Personalized Portfolio Allocation
             </CardTitle>
             <p className="text-muted-foreground">
-              Based on your ${reportData.portfolioAllocation.totalCapital.toLocaleString()} investment
+              Based on your ${reportData.capitalAmount.toLocaleString()} investment
             </p>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {reportData.portfolioAllocation.vtax > 0 && (
+              {reportData.portfolioAllocation.vtaxAllocation > 0 && (
                 <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
                   <div>
                     <div className="font-medium">VTIAX (Global Index Fund)</div>
                     <div className="text-sm text-muted-foreground">{reportData.vtaxBenefits}</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold">{reportData.portfolioAllocation.vtax}%</div>
+                    <div className="font-bold">{reportData.portfolioAllocation.vtaxAllocation}%</div>
                     <div className="text-sm text-muted-foreground">
-                      ${reportData.portfolioAllocation.vtaxDollars.toLocaleString()}
+                      ${((reportData.portfolioAllocation.vtaxAllocation / 100) * reportData.capitalAmount).toLocaleString()}
                     </div>
                   </div>
                 </div>
               )}
               
-              {reportData.portfolioAllocation.sp500 > 0 && (
+              {reportData.portfolioAllocation.spAllocation > 0 && (
                 <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
                   <div>
                     <div className="font-medium">S&P 500 Index</div>
                     <div className="text-sm text-muted-foreground">{reportData.sp500Benefits}</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold">{reportData.portfolioAllocation.sp500}%</div>
+                    <div className="font-bold">{reportData.portfolioAllocation.spAllocation}%</div>
                     <div className="text-sm text-muted-foreground">
-                      ${reportData.portfolioAllocation.sp500Dollars.toLocaleString()}
+                      ${((reportData.portfolioAllocation.spAllocation / 100) * reportData.capitalAmount).toLocaleString()}
                     </div>
                   </div>
                 </div>
               )}
 
-              {(reportData.portfolioAllocation.blueChip > 0 || reportData.portfolioAllocation.growth > 0 || reportData.portfolioAllocation.dividend > 0) && (
+              {reportData.portfolioAllocation.stocks && reportData.portfolioAllocation.stocks.length > 0 && (
                 <div className="flex justify-between items-center p-3 bg-purple-50 rounded-lg">
                   <div>
                     <div className="font-medium">Individual Stocks</div>
                     <div className="text-sm text-muted-foreground">
-                      Blue Chip: {reportData.portfolioAllocation.blueChip}% • 
-                      Growth: {reportData.portfolioAllocation.growth}% • 
-                      Dividend: {reportData.portfolioAllocation.dividend}%
+                      {reportData.portfolioAllocation.stocks.map(stock => 
+                        `${stock.symbol}: ${stock.percentage}%`
+                      ).join(' • ')}
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="font-bold">
-                      {reportData.portfolioAllocation.blueChip + reportData.portfolioAllocation.growth + reportData.portfolioAllocation.dividend}%
+                      {reportData.portfolioAllocation.stocksAllocation}%
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      ${(reportData.portfolioAllocation.blueChipDollars + reportData.portfolioAllocation.growthDollars + reportData.portfolioAllocation.dividendDollars).toLocaleString()}
+                      ${reportData.portfolioAllocation.stocks.reduce((sum, stock) => sum + stock.dollarAmount, 0).toLocaleString()}
                     </div>
                   </div>
                 </div>
@@ -328,6 +344,32 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
             </div>
           </CardContent>
         </Card>
+
+        {/* Actionable Recommendations */}
+        {reportData.actionableRecommendations && reportData.actionableRecommendations.length > 0 && (
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Target className="h-5 w-5 mr-2 text-primary" />
+                Actionable Recommendations
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {reportData.actionableRecommendations.map((recommendation, index) => (
+                  <div key={index} className="flex items-start p-3 bg-primary/5 border border-primary/20 rounded-lg">
+                    <span className="bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs font-medium mr-3 mt-0.5 flex-shrink-0">
+                      {index + 1}
+                    </span>
+                    <p className="text-sm text-foreground" data-testid={`recommendation-${index}`}>
+                      {recommendation}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Summary & Next Steps */}
         <div className="grid md:grid-cols-2 gap-6 mb-8">
@@ -340,7 +382,7 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
-                {reportData.summary}
+                {reportData.summaryRecommendations}
               </p>
             </CardContent>
           </Card>
