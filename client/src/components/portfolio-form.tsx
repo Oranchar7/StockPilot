@@ -17,6 +17,119 @@ import { z } from "zod";
 import ReportResults from "./report-results";
 import LimitedSpotsBanner from "./limited-spots-banner";
 
+// Popular stock symbols for dropdown options (sorted alphabetically)
+const POPULAR_STOCKS = [
+  { symbol: "AAPL", name: "Apple Inc." },
+  { symbol: "ABBV", name: "AbbVie Inc." },
+  { symbol: "ABT", name: "Abbott Laboratories" },
+  { symbol: "ACN", name: "Accenture plc" },
+  { symbol: "ADBE", name: "Adobe Inc." },
+  { symbol: "ADI", name: "Analog Devices Inc." },
+  { symbol: "AMD", name: "Advanced Micro Devices Inc." },
+  { symbol: "AMAT", name: "Applied Materials Inc." },
+  { symbol: "AMZN", name: "Amazon.com Inc." },
+  { symbol: "AON", name: "Aon plc" },
+  { symbol: "APD", name: "Air Products and Chemicals Inc." },
+  { symbol: "ATVI", name: "Activision Blizzard Inc." },
+  { symbol: "AVGO", name: "Broadcom Inc." },
+  { symbol: "AXP", name: "American Express Company" },
+  { symbol: "BAC", name: "Bank of America Corp." },
+  { symbol: "BKNG", name: "Booking Holdings Inc." },
+  { symbol: "BLK", name: "BlackRock Inc." },
+  { symbol: "BMY", name: "Bristol-Myers Squibb Company" },
+  { symbol: "BSX", name: "Boston Scientific Corporation" },
+  { symbol: "CAT", name: "Caterpillar Inc." },
+  { symbol: "CB", name: "Chubb Limited" },
+  { symbol: "CHTR", name: "Charter Communications Inc." },
+  { symbol: "CI", name: "Cigna Corporation" },
+  { symbol: "CL", name: "Colgate-Palmolive Company" },
+  { symbol: "CME", name: "CME Group Inc." },
+  { symbol: "COST", name: "Costco Wholesale Corporation" },
+  { symbol: "CRM", name: "Salesforce Inc." },
+  { symbol: "CSCO", name: "Cisco Systems Inc." },
+  { symbol: "CSX", name: "CSX Corporation" },
+  { symbol: "CVX", name: "Chevron Corporation" },
+  { symbol: "DE", name: "Deere & Company" },
+  { symbol: "DG", name: "Dollar General Corporation" },
+  { symbol: "DHR", name: "Danaher Corporation" },
+  { symbol: "DUK", name: "Duke Energy Corporation" },
+  { symbol: "ECL", name: "Ecolab Inc." },
+  { symbol: "EL", name: "The Estée Lauder Companies Inc." },
+  { symbol: "EMR", name: "Emerson Electric Co." },
+  { symbol: "EQIX", name: "Equinix Inc." },
+  { symbol: "FCX", name: "Freeport-McMoRan Inc." },
+  { symbol: "FDX", name: "FedEx Corporation" },
+  { symbol: "FISV", name: "Fiserv Inc." },
+  { symbol: "GD", name: "General Dynamics Corporation" },
+  { symbol: "GILD", name: "Gilead Sciences Inc." },
+  { symbol: "GOOGL", name: "Alphabet Inc. (Google)" },
+  { symbol: "GS", name: "The Goldman Sachs Group Inc." },
+  { symbol: "HD", name: "The Home Depot Inc." },
+  { symbol: "HON", name: "Honeywell International Inc." },
+  { symbol: "HUM", name: "Humana Inc." },
+  { symbol: "IBM", name: "International Business Machines Corp." },
+  { symbol: "ICE", name: "Intercontinental Exchange Inc." },
+  { symbol: "INTC", name: "Intel Corporation" },
+  { symbol: "INTU", name: "Intuit Inc." },
+  { symbol: "ISRG", name: "Intuitive Surgical Inc." },
+  { symbol: "ITW", name: "Illinois Tool Works Inc." },
+  { symbol: "JNJ", name: "Johnson & Johnson" },
+  { symbol: "JPM", name: "JPMorgan Chase & Co." },
+  { symbol: "KLAC", name: "KLA Corporation" },
+  { symbol: "KO", name: "The Coca-Cola Company" },
+  { symbol: "LRCX", name: "Lam Research Corporation" },
+  { symbol: "MA", name: "Mastercard Inc." },
+  { symbol: "MCD", name: "McDonald's Corporation" },
+  { symbol: "MCO", name: "Moody's Corporation" },
+  { symbol: "MDLZ", name: "Mondelez International Inc." },
+  { symbol: "MRK", name: "Merck & Co. Inc." },
+  { symbol: "MSFT", name: "Microsoft Corporation" },
+  { symbol: "META", name: "Meta Platforms Inc. (Facebook)" },
+  { symbol: "MMC", name: "Marsh & McLennan Companies Inc." },
+  { symbol: "MMM", name: "3M Company" },
+  { symbol: "MO", name: "Altria Group Inc." },
+  { symbol: "NEE", name: "NextEra Energy Inc." },
+  { symbol: "NFLX", name: "Netflix Inc." },
+  { symbol: "NOC", name: "Northrop Grumman Corporation" },
+  { symbol: "NOW", name: "ServiceNow Inc." },
+  { symbol: "NSC", name: "Norfolk Southern Corporation" },
+  { symbol: "NVDA", name: "NVIDIA Corporation" },
+  { symbol: "ORCL", name: "Oracle Corporation" },
+  { symbol: "PEP", name: "PepsiCo Inc." },
+  { symbol: "PFE", name: "Pfizer Inc." },
+  { symbol: "PG", name: "Procter & Gamble Co." },
+  { symbol: "PLD", name: "Prologis Inc." },
+  { symbol: "PM", name: "Philip Morris International Inc." },
+  { symbol: "PSA", name: "Public Storage" },
+  { symbol: "PYPL", name: "PayPal Holdings Inc." },
+  { symbol: "QCOM", name: "QUALCOMM Inc." },
+  { symbol: "REGN", name: "Regeneron Pharmaceuticals Inc." },
+  { symbol: "RTX", name: "Raytheon Technologies Corp." },
+  { symbol: "SBUX", name: "Starbucks Corporation" },
+  { symbol: "SHW", name: "The Sherwin-Williams Company" },
+  { symbol: "SO", name: "The Southern Company" },
+  { symbol: "SPGI", name: "S&P Global Inc." },
+  { symbol: "SYK", name: "Stryker Corporation" },
+  { symbol: "TFC", name: "Truist Financial Corporation" },
+  { symbol: "TGT", name: "Target Corporation" },
+  { symbol: "TJX", name: "The TJX Companies Inc." },
+  { symbol: "TMO", name: "Thermo Fisher Scientific Inc." },
+  { symbol: "TMUS", name: "T-Mobile US Inc." },
+  { symbol: "TSLA", name: "Tesla Inc." },
+  { symbol: "TXN", name: "Texas Instruments Inc." },
+  { symbol: "UBER", name: "Uber Technologies Inc." },
+  { symbol: "UNH", name: "UnitedHealth Group Inc." },
+  { symbol: "UPS", name: "United Parcel Service Inc." },
+  { symbol: "USB", name: "U.S. Bancorp" },
+  { symbol: "V", name: "Visa Inc." },
+  { symbol: "VZ", name: "Verizon Communications Inc." },
+  { symbol: "WFC", name: "Wells Fargo & Company" },
+  { symbol: "WM", name: "Waste Management Inc." },
+  { symbol: "WMT", name: "Walmart Inc." },
+  { symbol: "XOM", name: "Exxon Mobil Corporation" },
+  { symbol: "ZTS", name: "Zoetis Inc." }
+];
+
 const formSchema = insertSubmissionSchema.extend({
   email: z.string().email("Please enter a valid email address"),
   capitalAmount: z.string()
@@ -342,21 +455,29 @@ export default function PortfolioForm() {
                     <Label htmlFor="interestedStock">
                       Which stock would you like us to analyze? <span className="text-destructive">*</span>
                     </Label>
-                    <Input
-                      id="interestedStock"
-                      placeholder="e.g., AAPL, TSLA, GOOGL, MSFT"
-                      data-testid="input-interested-stock"
-                      {...form.register("interestedStock", {
-                        onChange: (e) => {
-                          // Normalize ticker symbol: trim and uppercase
-                          const value = e.target.value.trim().toUpperCase();
-                          e.target.value = value;
-                          setProgress(calculateProgress());
-                        }
-                      })}
-                    />
+                    <Select
+                      value={watchedValues.interestedStock || ""}
+                      onValueChange={(value) => {
+                        setValue("interestedStock", value);
+                        setProgress(calculateProgress());
+                      }}
+                    >
+                      <SelectTrigger data-testid="select-interested-stock">
+                        <SelectValue placeholder="Select a stock to analyze" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60">
+                        {POPULAR_STOCKS.map((stock) => (
+                          <SelectItem key={stock.symbol} value={stock.symbol}>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{stock.symbol}</span>
+                              <span className="text-xs text-muted-foreground">{stock.name}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <p className="text-xs text-muted-foreground">
-                      Enter the stock ticker symbol. We'll analyze this stock and build a complete portfolio plan around it.
+                      Choose from popular stocks. We'll analyze this stock and build a complete portfolio plan around it.
                     </p>
                     {form.formState.errors.interestedStock && (
                       <p className="text-sm text-destructive">{form.formState.errors.interestedStock.message}</p>
@@ -378,37 +499,74 @@ export default function PortfolioForm() {
                     <Label htmlFor="stock1">
                       Your first stock (main focus) <span className="text-destructive">*</span>
                     </Label>
-                    <Input
-                      id="stock1"
-                      placeholder="e.g., AAPL, TSLA, MSFT"
-                      data-testid="input-stock1"
-                      {...form.register("stock1", {
-                        onChange: () => setProgress(calculateProgress())
-                      })}
-                    />
+                    <Select
+                      value={watchedValues.stock1 || ""}
+                      onValueChange={(value) => {
+                        setValue("stock1", value);
+                        setProgress(calculateProgress());
+                      }}
+                    >
+                      <SelectTrigger data-testid="select-stock1">
+                        <SelectValue placeholder="Select your first stock" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60">
+                        {POPULAR_STOCKS.map((stock) => (
+                          <SelectItem key={stock.symbol} value={stock.symbol}>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{stock.symbol}</span>
+                              <span className="text-xs text-muted-foreground">{stock.name}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <p className="text-xs text-muted-foreground">
-                      Enter the stock ticker symbol (the letters companies trade under)
+                      Choose your primary stock for detailed analysis
                     </p>
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="stock2">Second stock (optional)</Label>
-                    <Input
-                      id="stock2"
-                      placeholder="e.g., GOOGL, AMZN, NVDA"
-                      data-testid="input-stock2"
-                      {...form.register("stock2")}
-                    />
+                    <Select
+                      value={watchedValues.stock2 || ""}
+                      onValueChange={(value) => setValue("stock2", value)}
+                    >
+                      <SelectTrigger data-testid="select-stock2">
+                        <SelectValue placeholder="Select your second stock" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60">
+                        {POPULAR_STOCKS.map((stock) => (
+                          <SelectItem key={stock.symbol} value={stock.symbol}>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{stock.symbol}</span>
+                              <span className="text-xs text-muted-foreground">{stock.name}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="stock3">Third stock (optional)</Label>
-                    <Input
-                      id="stock3"
-                      placeholder="e.g., META, NFLX, AMD"
-                      data-testid="input-stock3"
-                      {...form.register("stock3")}
-                    />
+                    <Select
+                      value={watchedValues.stock3 || ""}
+                      onValueChange={(value) => setValue("stock3", value)}
+                    >
+                      <SelectTrigger data-testid="select-stock3">
+                        <SelectValue placeholder="Select your third stock" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60">
+                        {POPULAR_STOCKS.map((stock) => (
+                          <SelectItem key={stock.symbol} value={stock.symbol}>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{stock.symbol}</span>
+                              <span className="text-xs text-muted-foreground">{stock.name}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   {/* Main Stock Selection */}
