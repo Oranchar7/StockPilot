@@ -121,13 +121,39 @@ export class AlphaVantageService {
 
     const data = await response.json();
     
+    // Debug logging for Alpha Vantage responses
+    console.log(`🔍 Alpha Vantage ${params.function} response for ${params.symbol}:`, {
+      hasData: !!data,
+      keys: Object.keys(data || {}),
+      hasError: !!data['Error Message'],
+      hasNote: !!data['Note'],
+      sampleData: params.function === 'OVERVIEW' ? data.Symbol : 'N/A'
+    });
+    
     // Check for Alpha Vantage error responses
     if (data['Error Message']) {
+      console.error(`❌ Alpha Vantage error for ${params.function}:`, data['Error Message']);
       throw new Error(`Alpha Vantage error: ${data['Error Message']}`);
     }
     
     if (data['Note']) {
+      console.error(`⚠️ Alpha Vantage rate limit for ${params.function}:`, data['Note']);
       throw new Error(`Alpha Vantage rate limit: ${data['Note']}`);
+    }
+    
+    // Check for Information responses (silent failures)
+    if (data['Information']) {
+      console.error(`⚠️ Alpha Vantage information response for ${params.function}:`, data['Information']);
+      throw new Error(`Alpha Vantage information: ${data['Information']}`);
+    }
+    
+    // Check for empty indicator payloads
+    if (params.function.startsWith('RSI') || params.function.startsWith('MACD') || params.function.startsWith('SMA')) {
+      const indicatorKey = `Technical Analysis: ${params.function.split('_')[0]}`;
+      if (data[indicatorKey] && Object.keys(data[indicatorKey]).length === 0) {
+        console.error(`⚠️ Empty ${params.function} data for ${params.symbol}`);
+        throw new Error(`Empty ${params.function} data returned`);
+      }
     }
 
     return data;
@@ -167,16 +193,31 @@ export class AlphaVantageService {
     try {
       console.log(`Fetching real financial data for ${symbol}...`);
       
-      // Fetch all data in parallel (but be mindful of rate limits)
-      const [overview, rsiData, macdData, sma20Data, sma50Data, incomeStatement, balanceSheet] = await Promise.all([
-        this.getCompanyOverview(symbol),
-        this.getTechnicalIndicator(symbol, 'RSI', { time_period: '14', series_type: 'close' }),
-        this.getTechnicalIndicator(symbol, 'MACD', { series_type: 'close' }),
-        this.getTechnicalIndicator(symbol, 'SMA', { time_period: '20', series_type: 'close' }),
-        this.getTechnicalIndicator(symbol, 'SMA', { time_period: '50', series_type: 'close' }),
-        this.getIncomeStatement(symbol),
-        this.getBalanceSheet(symbol)
-      ]);
+      // Fetch data sequentially to avoid rate limits (max 5/min for free tier)
+      const overview = await this.getCompanyOverview(symbol);
+      await this.delay(200); // Small delay between requests
+      
+      const rsiData = await this.getTechnicalIndicator(symbol, 'RSI', { time_period: '14', series_type: 'close' });
+      await this.delay(200);
+      
+      const macdData = await this.getTechnicalIndicator(symbol, 'MACD', { series_type: 'close' });
+      await this.delay(200);
+      
+      // Get time series data to compute SMAs locally (more efficient than 2 separate calls)
+      const timeSeriesData = await this.makeRequest({
+        function: 'TIME_SERIES_DAILY',
+        symbol: symbol.toUpperCase(),
+        outputsize: 'compact'
+      });
+      await this.delay(200);
+      
+      const incomeStatement = await this.getIncomeStatement(symbol);
+      await this.delay(200);
+      
+      const balanceSheet = await this.getBalanceSheet(symbol);
+      
+      // Compute SMAs from time series data
+      const { sma20, sma50 } = this.computeSMAs(timeSeriesData);
 
       // Extract the most recent technical indicator values
       const rsiValues = rsiData['Technical Analysis: RSI'] || {};
@@ -187,13 +228,7 @@ export class AlphaVantageService {
       const latestMacdDate = Object.keys(macdValues)[0];
       const macd = latestMacdDate ? macdValues[latestMacdDate] : null;
 
-      const sma20Values = sma20Data['Technical Analysis: SMA'] || {};
-      const latestSma20Date = Object.keys(sma20Values)[0];
-      const sma20 = latestSma20Date ? sma20Values[latestSma20Date]?.SMA || 'N/A' : 'N/A';
-
-      const sma50Values = sma50Data['Technical Analysis: SMA'] || {};
-      const latestSma50Date = Object.keys(sma50Values)[0];
-      const sma50 = latestSma50Date ? sma50Values[latestSma50Date]?.SMA || 'N/A' : 'N/A';
+      // SMAs are now computed locally from time series data
 
       // Get latest financial data
       const latestIncome = incomeStatement.annualReports?.[0];
@@ -219,8 +254,8 @@ export class AlphaVantageService {
             signal: macd?.MACD_Signal ? parseFloat(macd.MACD_Signal).toFixed(4) : 'N/A',
             histogram: macd?.MACD_Hist ? parseFloat(macd.MACD_Hist).toFixed(4) : 'N/A'
           },
-          sma20: sma20 !== 'N/A' ? parseFloat(sma20).toFixed(2) : 'N/A',
-          sma50: sma50 !== 'N/A' ? parseFloat(sma50).toFixed(2) : 'N/A'
+          sma20: sma20,
+          sma50: sma50
         },
         fundamentals: {
           latestRevenue: this.formatNumber(latestIncome?.totalRevenue) || 'N/A',
@@ -262,6 +297,48 @@ export class AlphaVantageService {
       return `$${(num / 1e3).toFixed(2)}K`;
     } else {
       return `$${num.toFixed(2)}`;
+    }
+  }
+
+  private delay(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  private computeSMAs(timeSeriesData: any): { sma20: string; sma50: string } {
+    try {
+      const timeSeries = timeSeriesData['Time Series (Daily)'] || {};
+      const dates = Object.keys(timeSeries).sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+      
+      if (dates.length < 50) {
+        return { sma20: 'N/A', sma50: 'N/A' };
+      }
+      
+      // Compute 20-day SMA
+      let sum20 = 0;
+      for (let i = 0; i < 20; i++) {
+        const closePrice = parseFloat(timeSeries[dates[i]]['4. close']);
+        if (isNaN(closePrice)) {
+          return { sma20: 'N/A', sma50: 'N/A' };
+        }
+        sum20 += closePrice;
+      }
+      const sma20 = (sum20 / 20).toFixed(2);
+      
+      // Compute 50-day SMA
+      let sum50 = 0;
+      for (let i = 0; i < 50; i++) {
+        const closePrice = parseFloat(timeSeries[dates[i]]['4. close']);
+        if (isNaN(closePrice)) {
+          return { sma20, sma50: 'N/A' };
+        }
+        sum50 += closePrice;
+      }
+      const sma50 = (sum50 / 50).toFixed(2);
+      
+      return { sma20, sma50 };
+    } catch (error) {
+      console.warn('Error computing SMAs:', error);
+      return { sma20: 'N/A', sma50: 'N/A' };
     }
   }
 }

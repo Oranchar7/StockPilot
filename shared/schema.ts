@@ -31,6 +31,10 @@ export const stockAnalyses = pgTable("stock_analyses", {
   fundamentals: text("fundamentals").notNull(),
   recommendation: text("recommendation").notNull(),
   reasoning: text("reasoning").notNull(),
+  realMetrics: jsonb("real_metrics"),
+  dataSources: jsonb("data_sources"),
+  dataTimestamp: timestamp("data_timestamp"),
+  verificationLinks: jsonb("verification_links"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

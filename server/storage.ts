@@ -60,18 +60,19 @@ export class DbStorage implements IStorage {
 
   async createSubmission(submission: InsertSubmission): Promise<Submission> {
     const id = randomUUID();
-    const newSubmission: Submission = { 
+    const newSubmission = { 
       ...submission, 
       stock1: submission.stock1 || null,
       stock2: submission.stock2 || null,
       stock3: submission.stock3 || null,
       interestedStock: submission.interestedStock || null,
       mainStock: submission.mainStock || null,
+      capitalAmount: submission.capitalAmount.toString(),
       id, 
       submissionTimestamp: new Date() 
     };
     await this.db.insert(submissions).values(newSubmission);
-    return newSubmission;
+    return newSubmission as Submission;
   }
 
   async getSubmission(id: string): Promise<Submission | undefined> {
@@ -81,13 +82,17 @@ export class DbStorage implements IStorage {
 
   async createStockAnalysis(analysis: InsertStockAnalysis): Promise<StockAnalysis> {
     const id = randomUUID();
-    const newAnalysis: StockAnalysis = { 
+    const newAnalysis = { 
       ...analysis, 
       id, 
-      createdAt: new Date() 
+      createdAt: new Date(),
+      realMetrics: analysis.realMetrics || null,
+      dataSources: analysis.dataSources || null,
+      dataTimestamp: analysis.dataTimestamp || null,
+      verificationLinks: analysis.verificationLinks || null
     };
     await this.db.insert(stockAnalyses).values(newAnalysis);
-    return newAnalysis;
+    return newAnalysis as StockAnalysis;
   }
 
   async getStockAnalysis(symbol: string): Promise<StockAnalysis | undefined> {
@@ -149,18 +154,19 @@ export class MemStorage implements IStorage {
 
   async createSubmission(submission: InsertSubmission): Promise<Submission> {
     const id = randomUUID();
-    const newSubmission: Submission = { 
+    const newSubmission = { 
       ...submission,
       stock1: submission.stock1 || null,
       stock2: submission.stock2 || null,
       stock3: submission.stock3 || null,
       interestedStock: submission.interestedStock || null,
       mainStock: submission.mainStock || null,
+      capitalAmount: submission.capitalAmount.toString(),
       id, 
       submissionTimestamp: new Date() 
     };
-    this.submissions.set(id, newSubmission);
-    return newSubmission;
+    this.submissions.set(id, newSubmission as Submission);
+    return newSubmission as Submission;
   }
 
   async getSubmission(id: string): Promise<Submission | undefined> {
@@ -169,13 +175,17 @@ export class MemStorage implements IStorage {
 
   async createStockAnalysis(analysis: InsertStockAnalysis): Promise<StockAnalysis> {
     const id = randomUUID();
-    const newAnalysis: StockAnalysis = { 
+    const newAnalysis = { 
       ...analysis, 
       id, 
-      createdAt: new Date() 
+      createdAt: new Date(),
+      realMetrics: analysis.realMetrics || null,
+      dataSources: analysis.dataSources || null,
+      dataTimestamp: analysis.dataTimestamp || null,
+      verificationLinks: analysis.verificationLinks || null
     };
-    this.stockAnalyses.set(analysis.symbol, newAnalysis);
-    return newAnalysis;
+    this.stockAnalyses.set(analysis.symbol, newAnalysis as StockAnalysis);
+    return newAnalysis as StockAnalysis;
   }
 
   async getStockAnalysis(symbol: string): Promise<StockAnalysis | undefined> {

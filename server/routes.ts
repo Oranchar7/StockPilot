@@ -27,16 +27,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Store stock analyses in the database
       await Promise.all(
-        personalizedReport.stockAnalyses.map(analysis => 
-          storage.createStockAnalysis({
+        personalizedReport.stockAnalyses.map(analysis => {
+          console.log(`📊 Storing analysis for ${analysis.symbol}:`);
+          console.log(`  Real Metrics:`, analysis.realMetrics ? 'Present' : 'Missing');
+          console.log(`  Data Sources:`, analysis.dataSources);
+          console.log(`  Data Timestamp:`, analysis.dataTimestamp);
+          if (analysis.realMetrics) {
+            console.log(`  Sample RSI:`, analysis.realMetrics.technicalIndicators?.rsi);
+            console.log(`  Sample P/E:`, analysis.realMetrics.fundamentalData?.peRatio);
+          }
+          
+          return storage.createStockAnalysis({
             symbol: analysis.symbol,
             grade: analysis.grade,
             technicalAnalysis: analysis.technicalAnalysis,
             fundamentals: analysis.fundamentals,
             recommendation: analysis.recommendation.action,
-            reasoning: analysis.recommendation.reasoning
-          })
-        )
+            reasoning: analysis.recommendation.reasoning,
+            realMetrics: analysis.realMetrics || null,
+            dataSources: analysis.dataSources || null,
+            dataTimestamp: analysis.dataTimestamp ? new Date(analysis.dataTimestamp) : null,
+            verificationLinks: analysis.verificationLinks || null
+          });
+        })
       );
       
       // Create report record
