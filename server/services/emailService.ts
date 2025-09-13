@@ -1,11 +1,15 @@
 import nodemailer from 'nodemailer';
 import { google } from 'googleapis';
+import sgMail from '@sendgrid/mail';
 import type { PersonalizedReport } from './reportGenerator';
 
-// OAuth2 configuration check
-if (!process.env.GMAIL_CLIENT_ID || !process.env.GMAIL_CLIENT_SECRET || !process.env.GMAIL_REFRESH_TOKEN || !process.env.GMAIL_USER) {
-  console.warn("Gmail OAuth2 environment variables not set - email functionality will be disabled");
-  console.warn("Required: GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_USER");
+// Email configuration check
+if (process.env.SENDGRID_API_KEY) {
+  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+  console.log('SendGrid configured for email sending');
+} else if (!process.env.GMAIL_CLIENT_ID || !process.env.GMAIL_CLIENT_SECRET || !process.env.GMAIL_REFRESH_TOKEN || !process.env.GMAIL_USER) {
+  console.warn("Email configuration missing - email functionality will be disabled");
+  console.warn("Options: Add SENDGRID_API_KEY OR OAuth2 credentials (GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_USER)");
 }
 
 // Create OAuth2 client
@@ -56,97 +60,138 @@ const createTransporter = async () => {
   }
 };
 
-// Reusable async function for sending emails as requested (OAuth2)
+// Reusable async function for sending emails (SendGrid + Gmail fallback)
 export async function sendReportEmail(to: string, subject: string, body: string): Promise<boolean> {
   try {
-    if (!process.env.GMAIL_CLIENT_ID || !process.env.GMAIL_CLIENT_SECRET || !process.env.GMAIL_REFRESH_TOKEN || !process.env.GMAIL_USER) {
-      console.log('Email would be sent to:', to);
-      console.log('Subject:', subject);
-      console.log('Body preview:', body.substring(0, 100) + '...');
-      return true; // Simulate success when no OAuth2 credentials
+    // Try SendGrid first (simpler and more reliable)
+    if (process.env.SENDGRID_API_KEY) {
+      const msg = {
+        to: to,
+        from: process.env.GMAIL_USER || 'noreply@smartportfolio.com', // Use GMAIL_USER as sender or default
+        subject: subject,
+        text: body
+      };
+
+      await sgMail.send(msg);
+      console.log('Email sent successfully via SendGrid to:', to);
+      return true;
     }
 
-    const transporter = await createTransporter();
-    
-    const mailOptions = {
-      from: process.env.GMAIL_USER,
-      to: to,
-      subject: subject,
-      text: body // Plain text as requested
-    };
+    // Fallback to Gmail OAuth2 if SendGrid not available
+    if (process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REFRESH_TOKEN && process.env.GMAIL_USER) {
+      const transporter = await createTransporter();
+      
+      const mailOptions = {
+        from: process.env.GMAIL_USER,
+        to: to,
+        subject: subject,
+        text: body
+      };
 
-    await transporter.sendMail(mailOptions);
-    console.log('Email sent successfully via OAuth2 to:', to);
-    return true;
+      await transporter.sendMail(mailOptions);
+      console.log('Email sent successfully via Gmail OAuth2 to:', to);
+      return true;
+    }
+
+    // No email configuration available
+    console.log('Email would be sent to:', to);
+    console.log('Subject:', subject);
+    console.log('Body preview:', body.substring(0, 100) + '...');
+    console.log('No email service configured - add SENDGRID_API_KEY or Gmail OAuth2 credentials');
+    return true; // Simulate success for development
   } catch (error) {
-    console.error('Gmail OAuth2 sending error:', error);
+    console.error('Email sending error:', error);
     return false;
   }
 }
 
-// Test function to verify Gmail OAuth2 sending works
+// Test function to verify email sending works (SendGrid or Gmail)
 export async function testGmailSending(): Promise<void> {
-  if (!process.env.GMAIL_USER) {
-    console.error('GMAIL_USER environment variable not set - cannot run test');
+  const testEmail = process.env.GMAIL_USER || 'test@example.com';
+  const emailService = process.env.SENDGRID_API_KEY ? 'SendGrid' : 
+                      (process.env.GMAIL_CLIENT_ID && process.env.GMAIL_REFRESH_TOKEN) ? 'Gmail OAuth2' : 'None';
+
+  if (emailService === 'None') {
+    console.error('No email service configured - add SENDGRID_API_KEY or Gmail OAuth2 credentials');
     return;
   }
 
   const testMessage = `
-Test Email from Smart Portfolio System (OAuth2)
+Test Email from Smart Portfolio System
 
-This is a test email to verify that Gmail OAuth2 sending is working correctly.
+This is a test email to verify that email sending is working correctly.
 
 Test Details:
-- Sent from: ${process.env.GMAIL_USER}
+- Email Service: ${emailService}
+- Sent to: ${testEmail}
 - Date: ${new Date().toISOString()}
 - System: Smart Portfolio - Automated Stock Report System
-- Authentication: OAuth2 (Secure Token-Based)
 
-If you receive this email, Gmail OAuth2 integration is working properly!
+If you receive this email, email integration is working properly!
 
 Best regards,
 Smart Portfolio Team
   `.trim();
 
-  console.log('Sending OAuth2 test email...');
+  console.log(`Sending test email via ${emailService}...`);
   const success = await sendReportEmail(
-    process.env.GMAIL_USER, // Send to yourself for testing
-    'Test: Gmail OAuth2 Integration Working',
+    testEmail,
+    `Test: ${emailService} Email Integration Working`,
     testMessage
   );
 
   if (success) {
-    console.log('✅ OAuth2 test email sent successfully! Check your Gmail inbox.');
+    console.log(`✅ Test email sent successfully via ${emailService}! Check your inbox.`);
   } else {
-    console.log('❌ OAuth2 test email failed. Check your OAuth2 credentials and setup.');
+    console.log(`❌ Test email failed via ${emailService}. Check your configuration.`);
   }
 }
 
 export class EmailService {
   async sendReport(report: PersonalizedReport): Promise<boolean> {
     try {
-      if (!process.env.GMAIL_CLIENT_ID || !process.env.GMAIL_CLIENT_SECRET || !process.env.GMAIL_REFRESH_TOKEN || !process.env.GMAIL_USER) {
-        console.log('Email would be sent to:', report.prospect.email);
-        return true; // Simulate success when no OAuth2 credentials
-      }
-
-      const transporter = await createTransporter();
       const emailHtml = this.generateEmailHtml(report);
       const emailText = this.generateEmailText(report);
+      const subject = `Your Personalized Stock Report for ${report.stockAnalysis.symbol}`;
 
-      const mailOptions = {
-        from: process.env.GMAIL_USER,
-        to: report.prospect.email,
-        subject: `Your Personalized Stock Report for ${report.stockAnalysis.symbol}`,
-        html: emailHtml,
-        text: emailText
-      };
+      // Try SendGrid first
+      if (process.env.SENDGRID_API_KEY) {
+        const msg = {
+          to: report.prospect.email,
+          from: process.env.GMAIL_USER || 'noreply@smartportfolio.com',
+          subject: subject,
+          text: emailText,
+          html: emailHtml
+        };
 
-      await transporter.sendMail(mailOptions);
-      console.log('Email sent successfully via OAuth2 to:', report.prospect.email);
-      return true;
+        await sgMail.send(msg);
+        console.log('Report email sent successfully via SendGrid to:', report.prospect.email);
+        return true;
+      }
+
+      // Fallback to Gmail OAuth2
+      if (process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REFRESH_TOKEN && process.env.GMAIL_USER) {
+        const transporter = await createTransporter();
+        const mailOptions = {
+          from: process.env.GMAIL_USER,
+          to: report.prospect.email,
+          subject: subject,
+          html: emailHtml,
+          text: emailText
+        };
+
+        await transporter.sendMail(mailOptions);
+        console.log('Report email sent successfully via Gmail OAuth2 to:', report.prospect.email);
+        return true;
+      }
+
+      // No email service configured
+      console.log('Email would be sent to:', report.prospect.email);
+      console.log('Subject:', subject);
+      console.log('No email service configured - add SENDGRID_API_KEY or Gmail OAuth2 credentials');
+      return true; // Simulate success for development
     } catch (error) {
-      console.error('Gmail OAuth2 sending error:', error);
+      console.error('Email sending error:', error);
       return false;
     }
   }
