@@ -205,6 +205,15 @@ export class EmailService {
       'F': '#dc2626'
     };
 
+    // Safety check for mainStockAnalysis
+    if (!report.mainStockAnalysis) {
+      console.error('Missing mainStockAnalysis in report data');
+      throw new Error('Report data is incomplete - missing mainStockAnalysis');
+    }
+
+    const mainGrade = report.mainStockAnalysis.grade || 'C';
+    const gradeColor = gradeColors[mainGrade] || gradeColors['C'];
+
     return `
     <!DOCTYPE html>
     <html>
@@ -215,7 +224,7 @@ export class EmailService {
         <style>
             body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
             .header { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; padding: 30px 20px; text-align: center; border-radius: 8px; margin-bottom: 30px; }
-            .grade-badge { display: inline-block; background: ${gradeColors[report.mainStockAnalysis.grade]}; color: white; padding: 8px 16px; border-radius: 20px; font-weight: bold; margin: 10px 0; }
+            .grade-badge { display: inline-block; background: ${gradeColor}; color: white; padding: 8px 16px; border-radius: 20px; font-weight: bold; margin: 10px 0; }
             .section { margin-bottom: 30px; padding: 20px; border: 1px solid #e5e7eb; border-radius: 8px; }
             .section h3 { color: #1f2937; margin-top: 0; border-bottom: 2px solid #3b82f6; padding-bottom: 10px; }
             .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; margin: 20px 0; }
@@ -239,23 +248,23 @@ export class EmailService {
     <body>
         <div class="header">
             <h1>Your Personalized Stock Report</h1>
-            <p>Main Focus: <strong>${report.mainStockAnalysis.symbol}</strong> (${report.mainStockAnalysis.companyName})</p>
-            <div class="grade-badge">Grade: ${report.mainStockAnalysis.grade}</div>
+            <p>Main Focus: <strong>${report.mainStockAnalysis.symbol || 'Stock Analysis'}</strong> (${report.mainStockAnalysis.companyName || 'Investment Analysis'})</p>
+            <div class="grade-badge">Grade: ${mainGrade}</div>
         </div>
 
         <div class="section">
-            <h3>🔍 Technical Analysis - ${report.mainStockAnalysis.symbol}</h3>
-            <p>${report.mainStockAnalysis.technicalAnalysis}</p>
+            <h3>🔍 Technical Analysis - ${report.mainStockAnalysis.symbol || 'Stock'}</h3>
+            <p>${report.mainStockAnalysis.technicalAnalysis || 'Technical analysis pending'}</p>
         </div>
 
         <div class="section">
-            <h3>📊 Financial Fundamentals - ${report.mainStockAnalysis.symbol}</h3>
-            <p>${report.mainStockAnalysis.fundamentals}</p>
+            <h3>📊 Financial Fundamentals - ${report.mainStockAnalysis.symbol || 'Stock'}</h3>
+            <p>${report.mainStockAnalysis.fundamentals || 'Fundamental analysis pending'}</p>
         </div>
 
         <div class="section">
             <h3>🌐 Market Trends</h3>
-            <p>${report.mainStockAnalysis.marketTrends}</p>
+            <p>${report.mainStockAnalysis.marketTrends || 'Market trends analysis pending'}</p>
         </div>
 
         ${report.secondaryStocks && report.secondaryStocks.length > 0 ? `
