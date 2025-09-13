@@ -16,6 +16,7 @@ export const submissions = pgTable("submissions", {
   stock1: text("stock1"),
   stock2: text("stock2"),
   stock3: text("stock3"),
+  interestedStock: text("interested_stock"),
   mainStock: text("main_stock"),
   riskTolerance: text("risk_tolerance").notNull(),
   capitalAmount: decimal("capital_amount", { precision: 12, scale: 2 }).notNull(),

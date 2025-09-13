@@ -22,12 +22,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Collect all stocks for analysis
       const stocks: string[] = [];
-      if (validatedData.stock1) stocks.push(validatedData.stock1);
-      if (validatedData.stock2) stocks.push(validatedData.stock2);
-      if (validatedData.stock3) stocks.push(validatedData.stock3);
+      if (validatedData.ownsStocks) {
+        // User owns stocks - analyze their holdings
+        if (validatedData.stock1) stocks.push(validatedData.stock1);
+        if (validatedData.stock2) stocks.push(validatedData.stock2);
+        if (validatedData.stock3) stocks.push(validatedData.stock3);
+      } else {
+        // User doesn't own stocks but is interested in one
+        if (validatedData.interestedStock) {
+          stocks.push(validatedData.interestedStock);
+        }
+      }
       
-      // If no stocks owned, use default recommendations
-      if (!validatedData.ownsStocks || stocks.length === 0) {
+      // Fallback if no stocks specified
+      if (stocks.length === 0) {
         stocks.push('AAPL'); // Default analysis
       }
       

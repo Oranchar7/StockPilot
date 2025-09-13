@@ -65,6 +65,7 @@ export class DbStorage implements IStorage {
       stock1: submission.stock1 || null,
       stock2: submission.stock2 || null,
       stock3: submission.stock3 || null,
+      interestedStock: submission.interestedStock || null,
       mainStock: submission.mainStock || null,
       id, 
       submissionTimestamp: new Date() 
@@ -153,6 +154,7 @@ export class MemStorage implements IStorage {
       stock1: submission.stock1 || null,
       stock2: submission.stock2 || null,
       stock3: submission.stock3 || null,
+      interestedStock: submission.interestedStock || null,
       mainStock: submission.mainStock || null,
       id, 
       submissionTimestamp: new Date() 

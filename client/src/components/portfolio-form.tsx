@@ -26,6 +26,15 @@ const formSchema = insertSubmissionSchema.extend({
   riskTolerance: z.enum(["conservative", "moderate", "aggressive"], {
     required_error: "Please select your risk tolerance"
   })
+}).refine((data) => {
+  if (data.ownsStocks) {
+    return data.stock1 && data.stock1.length > 0;
+  } else {
+    return data.interestedStock && data.interestedStock.length > 0;
+  }
+}, {
+  message: "Please specify a stock for analysis",
+  path: ["stock1"] // Will be overridden by field-specific errors
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -47,6 +56,7 @@ export default function PortfolioForm() {
       stock1: "",
       stock2: "",
       stock3: "",
+      interestedStock: "",
       mainStock: "",
       riskTolerance: undefined
     }
@@ -60,6 +70,11 @@ export default function PortfolioForm() {
     let progress = 0;
     if (watchedValues.email) progress += 20;
     if (watchedValues.capitalAmount) progress += 20;
+    if (watchedValues.ownsStocks !== undefined) progress += 20;
+    if (watchedValues.ownsStocks && watchedValues.stock1) progress += 20;
+    if (!watchedValues.ownsStocks && watchedValues.interestedStock) progress += 20;
+    if (watchedValues.riskTolerance) progress += 20;
+    return Math.min(progress, 100);
     if (watchedValues.ownsStocks !== undefined) progress += 20;
     if (watchedValues.riskTolerance) progress += 20;
     if (watchedValues.ownsStocks && watchedValues.stock1) progress += 20;
@@ -257,8 +272,39 @@ export default function PortfolioForm() {
                 )}
               </div>
 
-              {/* Stock Inputs */}
-              {watchedValues.ownsStocks && (
+              {/* Stock of Interest - when user doesn't own stocks */}
+              {watchedValues.ownsStocks === false && (
+                <div className="space-y-4">
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                    <p className="text-sm text-foreground">
+                      <strong>💡 Great choice!</strong> Pick a stock you're curious about and we'll give you a full analysis plus personalized portfolio recommendations.
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="interestedStock">
+                      Which stock would you like us to analyze? <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="interestedStock"
+                      placeholder="e.g., AAPL, TSLA, GOOGL, MSFT"
+                      data-testid="input-interested-stock"
+                      {...form.register("interestedStock", {
+                        onChange: () => setProgress(calculateProgress())
+                      })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Enter the stock ticker symbol. We'll analyze this stock and build a complete portfolio plan around it.
+                    </p>
+                    {form.formState.errors.interestedStock && (
+                      <p className="text-sm text-destructive">{form.formState.errors.interestedStock.message}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Stock Inputs - when user owns stocks */}
+              {watchedValues.ownsStocks === true && (
                 <div className="space-y-4">
                   <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-4">
                     <p className="text-sm text-foreground">
