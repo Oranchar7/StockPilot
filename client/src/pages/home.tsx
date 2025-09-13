@@ -43,6 +43,18 @@ export default function Home() {
           <p className="text-lg lg:text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
             Stop guessing with your investments. Get a personalized portfolio analysis that breaks down complex financial jargon into simple English – so you can make confident decisions with your money.
           </p>
+          
+          {/* Primary CTA */}
+          <div className="flex justify-center mb-8">
+            <button 
+              onClick={() => document.getElementById('form-section')?.scrollIntoView({ behavior: 'smooth' })}
+              className="bg-white text-primary px-8 py-4 rounded-lg text-lg font-bold hover:bg-blue-50 transition-colors shadow-lg"
+              data-testid="button-get-report"
+            >
+              🚀 Sign Up Now
+            </button>
+          </div>
+          
           <div className="flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-6 text-sm mb-8">
             <div className="flex items-center space-x-2">
               <Check className="h-4 w-4 text-green-300" />
@@ -58,15 +70,7 @@ export default function Home() {
             </div>
           </div>
           
-          {/* Primary CTA */}
-          <div className="flex flex-col sm:flex-row items-center justify-center space-y-3 sm:space-y-0 sm:space-x-4">
-            <button 
-              onClick={() => document.getElementById('form-section')?.scrollIntoView({ behavior: 'smooth' })}
-              className="bg-white text-primary px-8 py-4 rounded-lg text-lg font-bold hover:bg-blue-50 transition-colors shadow-lg"
-              data-testid="button-get-report"
-            >
-              🚀 Sign Up Now
-            </button>
+          <div className="flex justify-center">
             <p className="text-blue-100 text-sm">
               ⚡ Takes 2 minutes • 📧 Delivered instantly
             </p>
