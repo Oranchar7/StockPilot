@@ -1,0 +1,86 @@
+Prompt:
+
+You are designing the UI copy for a landing page for an AI-powered stock portfolio report app. Your output will be used by developers to build the app interface, so include all labels, placeholders, headings, subheadings, buttons, explanations, and tooltips. Follow these instructions carefully:
+
+1. Overall Tone & Style:
+
+Conversational, persuasive, and confidence-building like Jeremy Miner and Gary Halbert.
+
+Simple and beginner-friendly; every explanation must be clear for users with little to no investing knowledge.
+
+2. Sections to Include:
+
+Headline & Subheadline – grab attention and explain value clearly.
+
+CTA & Scarcity Messaging – encourage users to join the beta list. Example: “Limited spots available — Get My Personalized Stock Report.”
+
+Input Form Fields:
+
+Name → placeholder: “Your full name”
+
+Email → placeholder: “you@example.com
+”
+
+Capital to invest → placeholder: “Enter amount in USD”
+
+Current stocks → allow up to 3 entries with symbol and quantity, include optional tooltip: “Enter the stock you want the main report for first.”
+
+Risk tolerance → options: Conservative / Moderate / Aggressive
+
+Ensure instructions clearly tell the user how to indicate the main stock if multiple are entered.
+
+How the Report Works Section:
+
+Explain that each stock is graded using technical analysis, fundamentals, and market trends.
+
+Include simple descriptions for beginner investors explaining financial figures.
+
+Explain allocation logic:
+
+50% index funds: VTAX 50% + S&P 500 20% (include one-line benefit description for each).
+
+30% allocated to stocks: one Blue Chip, one Growth, one Dividend, capped at 10% each.
+
+Adjust allocations based on risk tolerance (Moderate → +10% Dividend from S&P; Aggressive → +10% Growth and +10% Dividend from S&P).
+
+Include clear guidance: if a stock is held and recommendation is “hold,” no action needed; if not held, explain buy recommendation and percentage allocation.
+
+Show default or updated VTAX balance if allocations change.
+
+Report Benefits Section:
+
+Explain why the personalized report is valuable and how it simplifies decision-making.
+
+Use short bullet points for clarity.
+
+Footer / Disclaimer:
+
+Include note: past performance does not guarantee future results.
+
+Include one-line validation for VTAX based on average annual performance.
+
+Optional Examples Section:
+
+Show sample input for a user with 3 stocks and one with none.
+
+Include example output snippets showing grades, allocation, and action recommendations in plain English.
+
+3. Output Format:
+
+Provide labels, placeholders, headings, subheadings, buttons, explanations/tooltips for each section.
+
+Include example copy for each element, ready to be added into a UI framework like Carrd or any app builder.
+
+Organize the output in JSON-like or structured key-value format so developers can implement easily.
+
+4. Notes for the AI:
+
+Every section must be beginner-friendly and persuasive.
+
+Clearly explain what users should do and why.
+
+Include scarcity messaging for beta signup.
+
+Ensure input fields match all data we need for generating reports (capital, current stocks, risk tolerance, main stock selection).
+
+Include placeholder instructions where appropriate.

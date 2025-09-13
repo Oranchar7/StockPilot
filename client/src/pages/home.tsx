@@ -21,9 +21,9 @@ export default function Home() {
               </div>
             </div>
             <div className="hidden sm:flex items-center space-x-2">
-              <span className="text-sm bg-accent text-accent-foreground px-3 py-1 rounded-full font-medium">
+              <span className="bg-destructive text-destructive-foreground px-3 py-1 rounded-full text-sm font-semibold animate-pulse">
                 <Users className="w-3 h-3 inline mr-1" />
-                Beta spots limited - First 100 only
+                Limited Beta Access - Only 47 Spots Left!
               </span>
             </div>
           </div>
@@ -34,14 +34,13 @@ export default function Home() {
       <section className="bg-gradient-to-br from-primary to-blue-600 text-primary-foreground py-12 lg:py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl lg:text-5xl font-bold mb-6 leading-tight">
-            Get Your Personalized<br />
-            <span className="text-blue-200">Stock Portfolio Report</span>
+            Finally... A Stock Report That Actually<br />
+            <span className="text-blue-200">Makes Sense to Real People</span>
           </h2>
           <p className="text-lg lg:text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
-            Professional-grade analysis with beginner-friendly explanations. 
-            Enter your portfolio details and receive a comprehensive report in minutes.
+            Stop guessing with your investments. Get a personalized portfolio analysis that breaks down complex financial jargon into simple English – so you can make confident decisions with your money.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-6 text-sm">
+          <div className="flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-6 text-sm mb-8">
             <div className="flex items-center space-x-2">
               <Check className="h-4 w-4 text-green-300" />
               <span>Technical Analysis</span>
@@ -55,11 +54,232 @@ export default function Home() {
               <span>Personalized Recommendations</span>
             </div>
           </div>
+          
+          {/* Primary CTA */}
+          <div className="flex flex-col sm:flex-row items-center justify-center space-y-3 sm:space-y-0 sm:space-x-4">
+            <button 
+              onClick={() => document.getElementById('form-section')?.scrollIntoView({ behavior: 'smooth' })}
+              className="bg-white text-primary px-8 py-4 rounded-lg text-lg font-bold hover:bg-blue-50 transition-colors shadow-lg"
+              data-testid="button-get-report"
+            >
+              🚀 Get My Free Report
+            </button>
+            <p className="text-blue-100 text-sm">
+              ⚡ Takes 2 minutes • 📧 Delivered instantly
+            </p>
+          </div>
         </div>
       </section>
 
       {/* Main Form */}
       <PortfolioForm />
+
+      {/* How the Report Works */}
+      <section className="py-16 bg-muted/20">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h3 className="text-3xl font-bold text-foreground mb-4">
+              Here's Exactly How Your Report Works
+            </h3>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              No confusing jargon. No overwhelming charts. Just simple explanations that help you make smart investment decisions.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-8 mb-12">
+            {/* Stock Grading */}
+            <Card className="p-6">
+              <div className="flex items-center mb-4">
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mr-4">
+                  <TrendingUp className="h-6 w-6 text-primary" />
+                </div>
+                <h4 className="text-xl font-semibold">Stock Grading (A-F)</h4>
+              </div>
+              <p className="text-muted-foreground mb-4">
+                Each stock gets a simple letter grade based on three key factors:
+              </p>
+              <ul className="space-y-2 text-sm">
+                <li className="flex items-start">
+                  <Check className="h-4 w-4 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
+                  <span><strong>Technical Analysis:</strong> Is the stock trending up or down?</span>
+                </li>
+                <li className="flex items-start">
+                  <Check className="h-4 w-4 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
+                  <span><strong>Company Fundamentals:</strong> How healthy is the business financially?</span>
+                </li>
+                <li className="flex items-start">
+                  <Check className="h-4 w-4 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
+                  <span><strong>Market Trends:</strong> What direction is the industry heading?</span>
+                </li>
+              </ul>
+            </Card>
+
+            {/* Portfolio Allocation */}
+            <Card className="p-6">
+              <div className="flex items-center mb-4">
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mr-4">
+                  <PieChart className="h-6 w-6 text-primary" />
+                </div>
+                <h4 className="text-xl font-semibold">Smart Allocation</h4>
+              </div>
+              <p className="text-muted-foreground mb-4">
+                We automatically split your money using a proven strategy:
+              </p>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between items-center p-2 bg-muted/50 rounded">
+                  <span><strong>50% VTIAX</strong> (Global Index Fund)</span>
+                  <span className="text-xs text-muted-foreground">Safe foundation</span>
+                </div>
+                <div className="flex justify-between items-center p-2 bg-muted/50 rounded">
+                  <span><strong>20% S&P 500</strong> (US Market)</span>
+                  <span className="text-xs text-muted-foreground">Steady growth</span>
+                </div>
+                <div className="flex justify-between items-center p-2 bg-muted/50 rounded">
+                  <span><strong>30% Your Stocks</strong> (Max 10% each)</span>
+                  <span className="text-xs text-muted-foreground">Personalized picks</span>
+                </div>
+              </div>
+            </Card>
+          </div>
+
+          {/* Risk Tolerance Adjustments */}
+          <Card className="p-6 mb-8">
+            <h4 className="text-xl font-semibold mb-4 flex items-center">
+              <Shield className="h-5 w-5 mr-2 text-primary" />
+              Your Risk Level Changes Everything
+            </h4>
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div className="text-center p-4 border border-input rounded-lg">
+                <div className="font-medium text-primary mb-2">Conservative</div>
+                <div className="text-xs text-muted-foreground mb-2">"Play it safe"</div>
+                <div className="text-sm">Sticks to the base allocation above</div>
+              </div>
+              <div className="text-center p-4 border border-input rounded-lg">
+                <div className="font-medium text-primary mb-2">Moderate</div>
+                <div className="text-xs text-muted-foreground mb-2">"Balanced approach"</div>
+                <div className="text-sm">+10% Dividend stocks (taken from S&P 500)</div>
+              </div>
+              <div className="text-center p-4 border border-input rounded-lg">
+                <div className="font-medium text-primary mb-2">Aggressive</div>
+                <div className="text-xs text-muted-foreground mb-2">"Go for growth"</div>
+                <div className="text-sm">Removes S&P 500, adds more growth & dividend stocks</div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Simple Action Guide */}
+          <div className="bg-primary/5 border border-primary/20 rounded-lg p-6 text-center">
+            <h4 className="font-semibold text-foreground mb-2">
+              What You'll Get: Plain English Action Steps
+            </h4>
+            <p className="text-muted-foreground text-sm mb-4">
+              If we recommend a stock you already own → <strong>"Hold tight, you're good!"</strong><br />
+              If we recommend a new stock → <strong>"Buy X% of your portfolio in [Stock Name] because..."</strong><br />
+              Your leftover money automatically goes to VTIAX for stability.
+            </p>
+            <button 
+              onClick={() => document.getElementById('form-section')?.scrollIntoView({ behavior: 'smooth' })}
+              className="bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:bg-primary/90 transition-colors"
+              data-testid="button-get-allocation"
+            >
+              See My Personalized Allocation
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Examples Section */}
+      <section className="py-16">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h3 className="text-3xl font-bold text-foreground mb-4">
+              See Real Examples
+            </h3>
+            <p className="text-lg text-muted-foreground">
+              Here's what your personalized report looks like for different scenarios:
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-8">
+            {/* Example 1 - Has Stocks */}
+            <Card className="p-6">
+              <div className="bg-primary/10 rounded-lg p-4 mb-4">
+                <h4 className="font-semibold mb-2">Example: Sarah (Has 3 Stocks)</h4>
+                <div className="text-sm space-y-1">
+                  <div><strong>Investment:</strong> $25,000</div>
+                  <div><strong>Stocks:</strong> AAPL, TSLA, MSFT</div>
+                  <div><strong>Main Focus:</strong> AAPL</div>
+                  <div><strong>Risk:</strong> Moderate</div>
+                </div>
+              </div>
+              <div className="space-y-3 text-sm">
+                <div className="bg-green-50 border border-green-200 rounded p-3">
+                  <strong>AAPL Grade: A-</strong><br />
+                  "Strong company with solid fundamentals. Current price is fair. Hold your position."
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span>VTIAX (Global Index)</span>
+                    <span className="font-medium">$12,500 (50%)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>S&P 500 Index</span>
+                    <span className="font-medium">$2,500 (10%)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Dividend Stock Pick</span>
+                    <span className="font-medium">$2,500 (10%)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Your AAPL/TSLA/MSFT</span>
+                    <span className="font-medium">$7,500 (30%)</span>
+                  </div>
+                </div>
+              </div>
+            </Card>
+
+            {/* Example 2 - No Stocks */}
+            <Card className="p-6">
+              <div className="bg-primary/10 rounded-lg p-4 mb-4">
+                <h4 className="font-semibold mb-2">Example: Mike (No Stocks Yet)</h4>
+                <div className="text-sm space-y-1">
+                  <div><strong>Investment:</strong> $10,000</div>
+                  <div><strong>Stocks:</strong> None (just researching)</div>
+                  <div><strong>Risk:</strong> Conservative</div>
+                </div>
+              </div>
+              <div className="space-y-3 text-sm">
+                <div className="bg-blue-50 border border-blue-200 rounded p-3">
+                  <strong>Our Recommendations:</strong><br />
+                  "Start with these three proven picks based on current market conditions."
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span>VTIAX (Global Index)</span>
+                    <span className="font-medium">$5,000 (50%)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>S&P 500 Index</span>
+                    <span className="font-medium">$2,000 (20%)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Blue Chip Pick: JNJ</span>
+                    <span className="font-medium">$1,000 (10%)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Growth Pick: GOOGL</span>
+                    <span className="font-medium">$1,000 (10%)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Dividend Pick: KO</span>
+                    <span className="font-medium">$1,000 (10%)</span>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          </div>
+        </div>
+      </section>
 
       {/* Educational Content */}
       <EducationalContent />
@@ -107,10 +327,17 @@ export default function Home() {
             <p className="text-sm text-primary-foreground/70 mb-4">
               Professional stock analysis made simple for everyone
             </p>
-            <p className="text-xs text-primary-foreground/50">
-              © 2024 Smart Portfolio. All rights reserved. | 
-              This is not financial advice. Please consult with a licensed financial advisor.
-            </p>
+            <div className="text-xs text-primary-foreground/50 space-y-2">
+              <p>
+                <strong>Important Disclaimer:</strong> Past performance does not guarantee future results. This is educational content, not financial advice. Please consult with a licensed financial advisor before making investment decisions.
+              </p>
+              <p>
+                <strong>VTIAX Foundation:</strong> We benchmark recommendations against broad international index funds like VTIAX to avoid concentration risk and provide portfolio stability through global diversification.
+              </p>
+              <p>
+                © 2024 Smart Portfolio. All rights reserved.
+              </p>
+            </div>
           </div>
         </div>
       </footer>
