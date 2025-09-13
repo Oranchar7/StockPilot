@@ -67,7 +67,7 @@ export default function EducationalContent() {
                     perfect for reducing risk while maintaining growth potential.
                   </p>
                   <div className="text-sm bg-green-50 text-green-700 p-3 rounded-md">
-                    <strong>Historical Average:</strong> ~7% annual returns*
+                    <strong>Historical Average:</strong> ~10% annual returns*
                   </div>
                 </div>
               </div>
