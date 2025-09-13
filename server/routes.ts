@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertSubmissionSchema } from "@shared/schema";
 import { StockAnalysisService } from "./services/stockAnalysis";
-import { ReportGeneratorService } from "./services/reportGenerator";
+import { ReportGeneratorService, PersonalizedReport } from "./services/reportGenerator";
 import { EmailService, testGmailSending } from "./services/emailService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -74,6 +74,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         submissionId: submission.id,
         reportId: report.id,
         emailSent,
+        reportData: personalizedReport,
         message: emailSent 
           ? "Your personalized report has been emailed to you!" 
           : "Report generated successfully, but email delivery failed. Please contact support."
@@ -113,6 +114,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Get submission error:', error);
       res.status(500).json({ error: "Failed to fetch submission" });
+    }
+  });
+
+  // Send report email from results screen
+  app.post("/api/send-report-email", async (req, res) => {
+    try {
+      const { reportId } = req.body;
+      if (!reportId) {
+        return res.status(400).json({ error: "Report ID is required" });
+      }
+
+      const report = await storage.getReport(reportId);
+      if (!report) {
+        return res.status(404).json({ error: "Report not found" });
+      }
+
+      if (report.emailSent) {
+        return res.json({ success: true, message: "Email already sent" });
+      }
+
+      const emailSent = await emailService.sendReport(report.reportContent as PersonalizedReport);
+      await storage.updateReportEmailStatus(reportId, emailSent);
+      
+      res.json({
+        success: emailSent,
+        message: emailSent 
+          ? "Report sent to your email successfully!" 
+          : "Failed to send email. Please try again later."
+      });
+    } catch (error) {
+      console.error('Send report email error:', error);
+      res.status(500).json({
+        success: false,
+        error: "Failed to send email"
+      });
     }
   });
 

@@ -14,6 +14,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { insertSubmissionSchema } from "@shared/schema";
 import { ChartLine, Clock, Lightbulb, Check } from "lucide-react";
 import { z } from "zod";
+import ReportResults from "./report-results";
 
 const formSchema = insertSubmissionSchema.extend({
   email: z.string().email("Please enter a valid email address"),
@@ -31,6 +32,9 @@ type FormData = z.infer<typeof formSchema>;
 export default function PortfolioForm() {
   const [progress, setProgress] = useState(0);
   const [isSubmitSuccess, setIsSubmitSuccess] = useState(false);
+  const [reportData, setReportData] = useState(null);
+  const [reportId, setReportId] = useState("");
+  const [emailSent, setEmailSent] = useState(false);
   const { toast } = useToast();
   
   const form = useForm<FormData>({
@@ -74,21 +78,18 @@ export default function PortfolioForm() {
       return response.json();
     },
     onSuccess: (data) => {
+      // Store report data for display
+      setReportData(data.reportData);
+      setReportId(data.reportId);
+      setEmailSent(data.emailSent || false);
       setIsSubmitSuccess(true);
-      toast({
-        title: "🎉 Success! Your Report is Ready",
-        description: data.emailSent 
-          ? "Check your inbox! Your personalized portfolio report is on its way." 
-          : "Report generated successfully! Email delivery is currently unavailable, but your report has been processed.",
-        duration: 6000,
-      });
       
-      // Reset form after showing success for a few seconds
-      setTimeout(() => {
-        form.reset();
-        setProgress(0);
-        setIsSubmitSuccess(false);
-      }, 8000);
+      // Optional toast for additional feedback
+      toast({
+        title: "🎉 Report Generated!",
+        description: "Your personalized analysis is ready to view.",
+        duration: 3000,
+      });
     },
     onError: (error) => {
       toast({
@@ -114,34 +115,32 @@ export default function PortfolioForm() {
 
   const showMainStockSelect = watchedValues.ownsStocks && getStockOptions().length > 1;
 
+  const handleBackToForm = () => {
+    setIsSubmitSuccess(false);
+    setReportData(null);
+    setReportId("");
+    setEmailSent(false);
+    form.reset();
+    setProgress(0);
+  };
+
+  // Show results if report is ready
+  if (isSubmitSuccess && reportData && reportId) {
+    return (
+      <ReportResults 
+        reportData={reportData}
+        reportId={reportId}
+        emailSent={emailSent}
+        onBackToForm={handleBackToForm}
+      />
+    );
+  }
+
   return (
     <section className="py-12 lg:py-16" id="form-section">
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
         <Card className="shadow-lg border border-border">
           <CardContent className="p-6 lg:p-8">
-            {isSubmitSuccess && (
-              <div className="mb-8 p-6 bg-green-50 border border-green-200 rounded-lg text-center">
-                <div className="text-4xl mb-3">🎉</div>
-                <h3 className="text-xl font-bold text-green-800 mb-2">Report Generated Successfully!</h3>
-                <p className="text-green-700 mb-4">
-                  Your personalized portfolio analysis is being prepared and will be delivered to your inbox shortly.
-                </p>
-                <div className="flex items-center justify-center space-x-4 text-sm text-green-600">
-                  <div className="flex items-center">
-                    <Check className="h-4 w-4 mr-1" />
-                    AI Analysis Complete
-                  </div>
-                  <div className="flex items-center">
-                    <Check className="h-4 w-4 mr-1" />
-                    Portfolio Optimized
-                  </div>
-                  <div className="flex items-center">
-                    <Check className="h-4 w-4 mr-1" />
-                    Email Prepared
-                  </div>
-                </div>
-              </div>
-            )}
             <div className="mb-8">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-2xl font-bold text-foreground">Let's Build Your Personalized Report</h3>

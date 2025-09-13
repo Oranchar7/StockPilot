@@ -1,0 +1,344 @@
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { useMutation } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { 
+  TrendingUp, 
+  PieChart, 
+  Mail, 
+  CheckCircle, 
+  AlertCircle,
+  DollarSign,
+  Target,
+  Lightbulb,
+  ArrowRight,
+  Download
+} from "lucide-react";
+
+interface ReportData {
+  prospect: {
+    email: string;
+    mainStock: string;
+  };
+  stockAnalysis: {
+    symbol: string;
+    grade: {
+      grade: string;
+      score: number;
+      explanation: string;
+    };
+    technicalAnalysis: string;
+    fundamentals: string;
+    recommendation: {
+      action: string;
+      reasoning: string;
+      targetPrice?: number;
+    };
+  };
+  portfolioAllocation: {
+    vtax: number;
+    sp500: number;
+    blueChip: number;
+    growth: number;
+    dividend: number;
+    vtaxDollars: number;
+    sp500Dollars: number;
+    blueChipDollars: number;
+    growthDollars: number;
+    dividendDollars: number;
+    totalCapital: number;
+  };
+  vtaxBenefits: string;
+  sp500Benefits: string;
+  summary: string;
+  nextSteps: string[];
+  disclaimer: string;
+}
+
+interface ReportResultsProps {
+  reportData: ReportData;
+  reportId: string;
+  emailSent: boolean;
+  onBackToForm: () => void;
+}
+
+export default function ReportResults({ reportData, reportId, emailSent, onBackToForm }: ReportResultsProps) {
+  const [isEmailSending, setIsEmailSending] = useState(false);
+  const { toast } = useToast();
+
+  const sendEmailMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/send-report-email", { reportId });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "📧 Email Sent!",
+        description: "Your report has been sent to your inbox.",
+        duration: 5000,
+      });
+      setIsEmailSending(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Email Failed",
+        description: error instanceof Error ? error.message : "Failed to send email. Please try again.",
+        variant: "destructive",
+      });
+      setIsEmailSending(false);
+    }
+  });
+
+  const handleSendEmail = () => {
+    setIsEmailSending(true);
+    sendEmailMutation.mutate();
+  };
+
+  const getGradeColor = (grade: string) => {
+    switch (grade.toLowerCase()) {
+      case 'a': case 'a+': case 'a-': return 'bg-green-100 text-green-800 border-green-300';
+      case 'b': case 'b+': case 'b-': return 'bg-blue-100 text-blue-800 border-blue-300';
+      case 'c': case 'c+': case 'c-': return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+      case 'd': case 'd+': case 'd-': return 'bg-orange-100 text-orange-800 border-orange-300';
+      case 'f': return 'bg-red-100 text-red-800 border-red-300';
+      default: return 'bg-gray-100 text-gray-800 border-gray-300';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center mb-4">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+              <CheckCircle className="h-8 w-8 text-green-600" />
+            </div>
+          </div>
+          <h1 className="text-3xl font-bold text-foreground mb-2">
+            🎉 Your Personalized Portfolio Report is Ready!
+          </h1>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            Here's your custom investment analysis with actionable recommendations in plain English.
+          </p>
+          
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-center space-y-3 sm:space-y-0 sm:space-x-4 mt-6">
+            {!emailSent && (
+              <Button 
+                onClick={handleSendEmail}
+                disabled={isEmailSending}
+                className="bg-primary hover:bg-primary/90"
+                data-testid="button-send-email"
+              >
+                {isEmailSending ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Mail className="h-4 w-4 mr-2" />
+                    Send to My Email
+                  </>
+                )}
+              </Button>
+            )}
+            {emailSent && (
+              <div className="flex items-center text-green-600 bg-green-50 px-4 py-2 rounded-lg">
+                <CheckCircle className="h-4 w-4 mr-2" />
+                <span className="text-sm font-medium">Already sent to your email!</span>
+              </div>
+            )}
+            <Button 
+              variant="outline" 
+              onClick={onBackToForm}
+              data-testid="button-new-report"
+            >
+              Generate New Report
+            </Button>
+          </div>
+        </div>
+
+        {/* Stock Analysis Grade */}
+        <Card className="mb-8">
+          <CardHeader className="text-center">
+            <div className="flex items-center justify-center space-x-4">
+              <div className="text-4xl font-bold text-muted-foreground">
+                {reportData.stockAnalysis.symbol}
+              </div>
+              <Badge 
+                className={`text-2xl px-4 py-2 font-bold border-2 ${getGradeColor(reportData.stockAnalysis.grade.grade)}`}
+                data-testid={`grade-${reportData.stockAnalysis.grade.grade.toLowerCase()}`}
+              >
+                Grade: {reportData.stockAnalysis.grade.grade}
+              </Badge>
+            </div>
+            <CardTitle className="text-2xl">Stock Analysis Summary</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="text-center">
+              <p className="text-lg text-muted-foreground">
+                {reportData.stockAnalysis.grade.explanation}
+              </p>
+            </div>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <h4 className="font-semibold text-foreground flex items-center">
+                  <TrendingUp className="h-4 w-4 mr-2 text-primary" />
+                  Technical Analysis
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  {reportData.stockAnalysis.technicalAnalysis}
+                </p>
+              </div>
+              
+              <div className="space-y-3">
+                <h4 className="font-semibold text-foreground flex items-center">
+                  <DollarSign className="h-4 w-4 mr-2 text-primary" />
+                  Fundamentals
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  {reportData.stockAnalysis.fundamentals}
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
+              <h4 className="font-semibold text-foreground mb-2 flex items-center">
+                <Target className="h-4 w-4 mr-2 text-primary" />
+                Our Recommendation: {reportData.stockAnalysis.recommendation.action}
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {reportData.stockAnalysis.recommendation.reasoning}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Portfolio Allocation */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <PieChart className="h-5 w-5 mr-2 text-primary" />
+              Your Personalized Portfolio Allocation
+            </CardTitle>
+            <p className="text-muted-foreground">
+              Based on your ${reportData.portfolioAllocation.totalCapital.toLocaleString()} investment
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {reportData.portfolioAllocation.vtax > 0 && (
+                <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                  <div>
+                    <div className="font-medium">VTIAX (Global Index Fund)</div>
+                    <div className="text-sm text-muted-foreground">{reportData.vtaxBenefits}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold">{reportData.portfolioAllocation.vtax}%</div>
+                    <div className="text-sm text-muted-foreground">
+                      ${reportData.portfolioAllocation.vtaxDollars.toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              {reportData.portfolioAllocation.sp500 > 0 && (
+                <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                  <div>
+                    <div className="font-medium">S&P 500 Index</div>
+                    <div className="text-sm text-muted-foreground">{reportData.sp500Benefits}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold">{reportData.portfolioAllocation.sp500}%</div>
+                    <div className="text-sm text-muted-foreground">
+                      ${reportData.portfolioAllocation.sp500Dollars.toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {(reportData.portfolioAllocation.blueChip > 0 || reportData.portfolioAllocation.growth > 0 || reportData.portfolioAllocation.dividend > 0) && (
+                <div className="flex justify-between items-center p-3 bg-purple-50 rounded-lg">
+                  <div>
+                    <div className="font-medium">Individual Stocks</div>
+                    <div className="text-sm text-muted-foreground">
+                      Blue Chip: {reportData.portfolioAllocation.blueChip}% • 
+                      Growth: {reportData.portfolioAllocation.growth}% • 
+                      Dividend: {reportData.portfolioAllocation.dividend}%
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold">
+                      {reportData.portfolioAllocation.blueChip + reportData.portfolioAllocation.growth + reportData.portfolioAllocation.dividend}%
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      ${(reportData.portfolioAllocation.blueChipDollars + reportData.portfolioAllocation.growthDollars + reportData.portfolioAllocation.dividendDollars).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Summary & Next Steps */}
+        <div className="grid md:grid-cols-2 gap-6 mb-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Lightbulb className="h-5 w-5 mr-2 text-primary" />
+                Summary
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">
+                {reportData.summary}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <ArrowRight className="h-5 w-5 mr-2 text-primary" />
+                Your Next Steps
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2">
+                {reportData.nextSteps.map((step, index) => (
+                  <li key={index} className="flex items-start">
+                    <span className="bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center text-xs font-medium mr-2 mt-0.5">
+                      {index + 1}
+                    </span>
+                    <span className="text-sm text-muted-foreground">{step}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Disclaimer */}
+        <Card className="bg-muted/30">
+          <CardContent className="p-4">
+            <div className="flex items-start">
+              <AlertCircle className="h-4 w-4 text-muted-foreground mr-2 mt-0.5 flex-shrink-0" />
+              <p className="text-xs text-muted-foreground">
+                {reportData.disclaimer}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
