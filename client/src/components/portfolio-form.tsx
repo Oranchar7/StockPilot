@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -12,7 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertSubmissionSchema } from "@shared/schema";
-import { ChartLine, Clock, Lightbulb, Check } from "lucide-react";
+import { ChartLine, Clock, Lightbulb, Check, Loader2, TrendingUp, DollarSign } from "lucide-react";
 import { z } from "zod";
 import ReportResults from "./report-results";
 import LimitedSpotsBanner from "./limited-spots-banner";
@@ -88,10 +88,10 @@ export default function PortfolioForm() {
   };
 
   // Update progress when form changes
-  useState(() => {
+  useEffect(() => {
     const newProgress = calculateProgress();
     setProgress(newProgress);
-  });
+  }, [watchedValues]);
 
   const submitMutation = useMutation({
     mutationFn: async (data: FormData) => {
@@ -105,18 +105,24 @@ export default function PortfolioForm() {
       setEmailSent(data.emailSent || false);
       setIsSubmitSuccess(true);
       
-      // Optional toast for additional feedback
+      // Success toast
       toast({
         title: "🎉 Report Generated!",
-        description: "Your personalized analysis is ready to view.",
-        duration: 3000,
+        description: "Your personalized stock analysis is ready below.",
+        duration: 4000,
       });
+      
+      // Scroll to results
+      setTimeout(() => {
+        document.getElementById('report-results')?.scrollIntoView({ behavior: 'smooth' });
+      }, 500);
     },
     onError: (error) => {
       toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to generate report. Please try again.",
+        title: "Report Generation Failed",
+        description: error instanceof Error ? error.message : "Unable to generate your report. Please try again.",
         variant: "destructive",
+        duration: 6000,
       });
     }
   });
@@ -144,6 +150,52 @@ export default function PortfolioForm() {
     form.reset();
     setProgress(0);
   };
+
+  // Show loading animation while submitting
+  if (submitMutation.isPending) {
+    return (
+      <section className="py-16 bg-muted/20" id="loading-section">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <Card className="p-8">
+            <CardContent className="space-y-6">
+              <div className="flex justify-center">
+                <div className="relative">
+                  <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center">
+                    <Loader2 className="w-10 h-10 text-primary animate-spin" />
+                  </div>
+                  <div className="absolute -inset-2 rounded-full border-2 border-primary/20 animate-pulse"></div>
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <h3 className="text-2xl font-bold text-foreground">Analyzing Your Portfolio</h3>
+                <p className="text-muted-foreground">Our AI is examining market data and generating your personalized report...</p>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
+                  <TrendingUp className="w-5 h-5 text-green-500 animate-bounce" />
+                  <span className="text-sm">Running technical analysis on your stocks</span>
+                </div>
+                <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
+                  <DollarSign className="w-5 h-5 text-blue-500 animate-pulse" />
+                  <span className="text-sm">Calculating optimal portfolio allocation for your risk level</span>
+                </div>
+                <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
+                  <ChartLine className="w-5 h-5 text-purple-500 animate-bounce delay-100" />
+                  <span className="text-sm">Generating personalized investment recommendations</span>
+                </div>
+              </div>
+              
+              <div className="text-xs text-muted-foreground">
+                ⏱️ This usually takes 30-60 seconds
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+    );
+  }
 
   // Show results if report is ready
   if (isSubmitSuccess && reportData && reportId) {
