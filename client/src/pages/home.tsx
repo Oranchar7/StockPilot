@@ -51,7 +51,7 @@ export default function Home() {
               className="bg-white text-primary px-8 py-4 rounded-lg text-lg font-bold hover:bg-blue-50 transition-colors shadow-lg"
               data-testid="button-get-report"
             >
-              🚀 Sign Up Now
+              Join Now
             </button>
           </div>
           
