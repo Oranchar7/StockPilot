@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 import { google } from 'googleapis';
 import sgMail from '@sendgrid/mail';
-import type { PersonalizedReport } from './reportGenerator';
+import type { PersonalizedReport } from './stockAnalysis';
 
 // Email configuration check
 if (process.env.SENDGRID_API_KEY) {
@@ -152,12 +152,12 @@ export class EmailService {
     try {
       const emailHtml = this.generateEmailHtml(report);
       const emailText = this.generateEmailText(report);
-      const subject = `Your Personalized Stock Report for ${report.stockAnalysis.symbol}`;
+      const subject = `Your Personalized Stock Report for ${report.mainStockAnalysis.symbol}`;
 
       // Try SendGrid first
       if (process.env.SENDGRID_API_KEY) {
         const msg = {
-          to: report.prospect.email,
+          to: report.clientEmail,
           from: process.env.GMAIL_USER || 'noreply@smartportfolio.com',
           subject: subject,
           text: emailText,
@@ -165,7 +165,7 @@ export class EmailService {
         };
 
         await sgMail.send(msg);
-        console.log('Report email sent successfully via SendGrid to:', report.prospect.email);
+        console.log('Report email sent successfully via SendGrid to:', report.clientEmail);
         return true;
       }
 
@@ -174,19 +174,19 @@ export class EmailService {
         const transporter = await createTransporter();
         const mailOptions = {
           from: process.env.GMAIL_USER,
-          to: report.prospect.email,
+          to: report.clientEmail,
           subject: subject,
           html: emailHtml,
           text: emailText
         };
 
         await transporter.sendMail(mailOptions);
-        console.log('Report email sent successfully via Gmail OAuth2 to:', report.prospect.email);
+        console.log('Report email sent successfully via Gmail OAuth2 to:', report.clientEmail);
         return true;
       }
 
       // No email service configured
-      console.log('Email would be sent to:', report.prospect.email);
+      console.log('Email would be sent to:', report.clientEmail);
       console.log('Subject:', subject);
       console.log('No email service configured - add SENDGRID_API_KEY or Gmail OAuth2 credentials');
       return true; // Simulate success for development
@@ -215,7 +215,7 @@ export class EmailService {
         <style>
             body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
             .header { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; padding: 30px 20px; text-align: center; border-radius: 8px; margin-bottom: 30px; }
-            .grade-badge { display: inline-block; background: ${gradeColors[report.stockAnalysis.grade.grade]}; color: white; padding: 8px 16px; border-radius: 20px; font-weight: bold; margin: 10px 0; }
+            .grade-badge { display: inline-block; background: ${gradeColors[report.mainStockAnalysis.grade]}; color: white; padding: 8px 16px; border-radius: 20px; font-weight: bold; margin: 10px 0; }
             .section { margin-bottom: 30px; padding: 20px; border: 1px solid #e5e7eb; border-radius: 8px; }
             .section h3 { color: #1f2937; margin-top: 0; border-bottom: 2px solid #3b82f6; padding-bottom: 10px; }
             .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; margin: 20px 0; }
@@ -227,6 +227,9 @@ export class EmailService {
             .allocation-table th { background: #f3f4f6; font-weight: 600; }
             .recommendation { background: #ecfdf5; border: 1px solid #bbf7d0; padding: 20px; border-radius: 8px; margin: 20px 0; }
             .recommendation-action { color: #059669; font-weight: bold; font-size: 18px; margin-bottom: 10px; }
+            .secondary-stocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }
+            .stock-card { padding: 15px; background: #f9fafb; border-radius: 8px; text-align: center; border: 2px solid #e5e7eb; }
+            .stock-grade { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
             .links { margin: 20px 0; }
             .links a { color: #3b82f6; text-decoration: none; margin-right: 15px; }
             .disclaimer { background: #fef3c7; border: 1px solid #fbbf24; padding: 15px; border-radius: 6px; font-size: 12px; margin-top: 30px; }
@@ -236,121 +239,112 @@ export class EmailService {
     <body>
         <div class="header">
             <h1>Your Personalized Stock Report</h1>
-            <p>Main Focus: <strong>${report.stockAnalysis.symbol}</strong></p>
-            <div class="grade-badge">Grade: ${report.stockAnalysis.grade.grade}</div>
+            <p>Main Focus: <strong>${report.mainStockAnalysis.symbol}</strong> (${report.mainStockAnalysis.companyName})</p>
+            <div class="grade-badge">Grade: ${report.mainStockAnalysis.grade}</div>
         </div>
 
         <div class="section">
-            <h3>🔍 Technical Analysis</h3>
-            <p>${report.stockAnalysis.technicalAnalysis.momentum}</p>
-            <div class="metrics">
-                <div class="metric">
-                    <div class="metric-value">$${report.stockAnalysis.technicalAnalysis.supportLevel}</div>
-                    <div class="metric-label">Support Level</div>
-                </div>
-                <div class="metric">
-                    <div class="metric-value">$${report.stockAnalysis.technicalAnalysis.resistanceLevel}</div>
-                    <div class="metric-label">Resistance Level</div>
-                </div>
-                <div class="metric">
-                    <div class="metric-value">${report.stockAnalysis.technicalAnalysis.trend}</div>
-                    <div class="metric-label">Trend</div>
-                </div>
-            </div>
+            <h3>🔍 Technical Analysis - ${report.mainStockAnalysis.symbol}</h3>
+            <p>${report.mainStockAnalysis.technicalAnalysis}</p>
         </div>
 
         <div class="section">
-            <h3>📊 Financial Fundamentals</h3>
-            <div class="metrics">
-                <div class="metric">
-                    <div class="metric-value">${report.stockAnalysis.fundamentals.revenueGrowth}%</div>
-                    <div class="metric-label">Revenue Growth</div>
-                </div>
-                <div class="metric">
-                    <div class="metric-value">${report.stockAnalysis.fundamentals.profitMargin}%</div>
-                    <div class="metric-label">Profit Margin</div>
-                </div>
-                <div class="metric">
-                    <div class="metric-value">${report.stockAnalysis.fundamentals.freeCashFlow}</div>
-                    <div class="metric-label">Free Cash Flow</div>
-                </div>
-                <div class="metric">
-                    <div class="metric-value">${report.stockAnalysis.fundamentals.peRatio}</div>
-                    <div class="metric-label">P/E Ratio</div>
-                </div>
-                <div class="metric">
-                    <div class="metric-value">${report.stockAnalysis.fundamentals.debtRatio}</div>
-                    <div class="metric-label">Debt Ratio</div>
-                </div>
+            <h3>📊 Financial Fundamentals - ${report.mainStockAnalysis.symbol}</h3>
+            <p>${report.mainStockAnalysis.fundamentals}</p>
+        </div>
+
+        <div class="section">
+            <h3>🌐 Market Trends</h3>
+            <p>${report.mainStockAnalysis.marketTrends}</p>
+        </div>
+
+        ${report.secondaryStocks && report.secondaryStocks.length > 0 ? `
+        <div class="section">
+            <h3>📈 Secondary Stock Analysis</h3>
+            <div class="secondary-stocks">
+                ${report.secondaryStocks.map(stock => `
+                    <div class="stock-card">
+                        <div class="stock-grade" style="color: ${gradeColors[stock.grade]}">${stock.grade}</div>
+                        <strong>${stock.symbol}</strong>
+                        <p style="font-size: 14px; margin-top: 10px;">${stock.tip}</p>
+                    </div>
+                `).join('')}
             </div>
         </div>
+        ` : ''}
 
         <div class="section">
             <h3>🏆 Recommended Portfolio Allocation</h3>
-            <p><strong>Total Investment Capital: $${report.portfolioAllocation.totalCapital.toLocaleString()}</strong></p>
+            <p><strong>Total Investment Capital: $${report.capitalAmount.toLocaleString()}</strong></p>
             <table class="allocation-table">
                 <thead>
                     <tr>
                         <th>Asset Type</th>
-                        <th>Allocation (% / $)</th>
+                        <th>Allocation (%)</th>
+                        <th>Dollar Amount</th>
                         <th>Notes</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td><strong>VTIAX</strong></td>
-                        <td>${report.portfolioAllocation.vtax}% ($${report.portfolioAllocation.vtaxDollars.toLocaleString()})</td>
+                        <td><strong>VTAX (Total Market)</strong></td>
+                        <td>${report.portfolioAllocation.vtaxAllocation}%</td>
+                        <td>$${Math.round(report.capitalAmount * report.portfolioAllocation.vtaxAllocation / 100).toLocaleString()}</td>
                         <td>Safe, diversified foundation</td>
                     </tr>
+                    ${report.portfolioAllocation.spAllocation > 0 ? `
                     <tr>
                         <td><strong>S&P 500</strong></td>
-                        <td>${report.portfolioAllocation.sp500}% ($${report.portfolioAllocation.sp500Dollars.toLocaleString()})</td>
+                        <td>${report.portfolioAllocation.spAllocation}%</td>
+                        <td>$${Math.round(report.capitalAmount * report.portfolioAllocation.spAllocation / 100).toLocaleString()}</td>
                         <td>Large-cap exposure</td>
                     </tr>
+                    ` : ''}
+                    ${report.portfolioAllocation.stocks.map(stock => `
                     <tr>
-                        <td><strong>Blue Chip</strong></td>
-                        <td>${report.portfolioAllocation.blueChip}% ($${report.portfolioAllocation.blueChipDollars.toLocaleString()})</td>
-                        <td>Quality established companies</td>
+                        <td><strong>${stock.symbol}</strong></td>
+                        <td>${stock.percentage}%</td>
+                        <td>$${stock.dollarAmount.toLocaleString()}</td>
+                        <td>Individual stock pick</td>
                     </tr>
-                    <tr>
-                        <td><strong>Growth Stocks</strong></td>
-                        <td>${report.portfolioAllocation.growth}% ($${report.portfolioAllocation.growthDollars.toLocaleString()})</td>
-                        <td>Higher growth potential</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Dividend Stocks</strong></td>
-                        <td>${report.portfolioAllocation.dividend}% ($${report.portfolioAllocation.dividendDollars.toLocaleString()})</td>
-                        <td>Income generation</td>
-                    </tr>
+                    `).join('')}
                 </tbody>
             </table>
         </div>
 
         <div class="recommendation">
-            <div class="recommendation-action">${report.stockAnalysis.recommendation.action}: ${report.stockAnalysis.symbol}</div>
-            <p>${report.stockAnalysis.recommendation.reasoning}</p>
+            <div class="recommendation-action">${report.mainStockAnalysis.recommendation.action}: ${report.mainStockAnalysis.symbol}</div>
+            <p>${report.mainStockAnalysis.recommendation.reasoning}</p>
         </div>
 
+        ${report.actionableRecommendations && report.actionableRecommendations.length > 0 ? `
         <div class="section">
-            <h3>💡 VTAX & S&P 500 Benefits</h3>
-            <p><strong>VTIAX:</strong> ${report.vtaxBenefits}</p>
+            <h3>💡 Actionable Recommendations</h3>
+            <ul>
+                ${report.actionableRecommendations.map(rec => `<li>${rec}</li>`).join('')}
+            </ul>
+        </div>
+        ` : ''}
+
+        <div class="section">
+            <h3>🔍 VTAX & S&P 500 Benefits</h3>
+            <p><strong>VTAX:</strong> ${report.vtaxBenefits}</p>
             <p><strong>S&P 500:</strong> ${report.sp500Benefits}</p>
         </div>
 
         <div class="section">
             <h3>📋 Summary & Next Steps</h3>
-            <p>${report.summary}</p>
+            <p>${report.summaryRecommendations}</p>
             <ul>
-                ${report.nextSteps.map(step => `<li>${step}</li>`).join('')}
+                ${report.nextSteps.map((step: string) => `<li>${step}</li>`).join('')}
             </ul>
         </div>
 
         <div class="section">
             <h3>🔗 Verify Our Analysis</h3>
             <div class="links">
-                <a href="${report.stockAnalysis.verificationLinks.tradingView}" target="_blank">📈 TradingView Chart</a>
-                <a href="${report.stockAnalysis.verificationLinks.morningstar}" target="_blank">⭐ Morningstar Data</a>
-                <a href="${report.stockAnalysis.verificationLinks.yahooFinance}" target="_blank">💰 Yahoo Finance</a>
+                <a href="${report.mainStockAnalysis.verificationLinks.technical}" target="_blank">📈 Technical Chart</a>
+                <a href="${report.mainStockAnalysis.verificationLinks.fundamentals}" target="_blank">📊 Fundamentals Data</a>
             </div>
         </div>
 
@@ -369,45 +363,45 @@ export class EmailService {
 
   private generateEmailText(report: PersonalizedReport): string {
     return `
-Your Personalized Stock Report for ${report.stockAnalysis.symbol}
+Your Personalized Stock Report for ${report.mainStockAnalysis.symbol}
 
-GRADE: ${report.stockAnalysis.grade.grade}
+MAIN STOCK: ${report.mainStockAnalysis.symbol} (${report.mainStockAnalysis.companyName})
+GRADE: ${report.mainStockAnalysis.grade}
 
 TECHNICAL ANALYSIS:
-- Support Level: $${report.stockAnalysis.technicalAnalysis.supportLevel}
-- Resistance Level: $${report.stockAnalysis.technicalAnalysis.resistanceLevel}
-- Trend: ${report.stockAnalysis.technicalAnalysis.trend}
-- ${report.stockAnalysis.technicalAnalysis.momentum}
+${report.mainStockAnalysis.technicalAnalysis}
 
 FINANCIAL FUNDAMENTALS:
-- Revenue Growth: ${report.stockAnalysis.fundamentals.revenueGrowth}%
-- Profit Margin: ${report.stockAnalysis.fundamentals.profitMargin}%
-- Free Cash Flow: ${report.stockAnalysis.fundamentals.freeCashFlow}
-- P/E Ratio: ${report.stockAnalysis.fundamentals.peRatio}
-- Debt Ratio: ${report.stockAnalysis.fundamentals.debtRatio}
+${report.mainStockAnalysis.fundamentals}
 
-PORTFOLIO ALLOCATION (Total Capital: $${report.portfolioAllocation.totalCapital.toLocaleString()}):
-- VTIAX: ${report.portfolioAllocation.vtax}% ($${report.portfolioAllocation.vtaxDollars.toLocaleString()})
-- S&P 500: ${report.portfolioAllocation.sp500}% ($${report.portfolioAllocation.sp500Dollars.toLocaleString()})
-- Blue Chip: ${report.portfolioAllocation.blueChip}% ($${report.portfolioAllocation.blueChipDollars.toLocaleString()})
-- Growth: ${report.portfolioAllocation.growth}% ($${report.portfolioAllocation.growthDollars.toLocaleString()})
-- Dividend: ${report.portfolioAllocation.dividend}% ($${report.portfolioAllocation.dividendDollars.toLocaleString()})
+MARKET TRENDS:
+${report.mainStockAnalysis.marketTrends}
 
-RECOMMENDATION: ${report.stockAnalysis.recommendation.action}
-${report.stockAnalysis.recommendation.reasoning}
+${report.secondaryStocks && report.secondaryStocks.length > 0 ? `SECONDARY STOCKS:
+${report.secondaryStocks.map(stock => `- ${stock.symbol}: Grade ${stock.grade} - ${stock.tip}`).join('\n')}
 
-VTAX BENEFITS: ${report.vtaxBenefits}
+` : ''}PORTFOLIO ALLOCATION (Total Capital: $${report.capitalAmount.toLocaleString()}):
+- VTAX (Total Market): ${report.portfolioAllocation.vtaxAllocation}% ($${Math.round(report.capitalAmount * report.portfolioAllocation.vtaxAllocation / 100).toLocaleString()})
+${report.portfolioAllocation.spAllocation > 0 ? `- S&P 500: ${report.portfolioAllocation.spAllocation}% ($${Math.round(report.capitalAmount * report.portfolioAllocation.spAllocation / 100).toLocaleString()})` : ''}
+${report.portfolioAllocation.stocks.map(stock => `- ${stock.symbol}: ${stock.percentage}% ($${stock.dollarAmount.toLocaleString()})`).join('\n')}
+
+RECOMMENDATION: ${report.mainStockAnalysis.recommendation.action}
+${report.mainStockAnalysis.recommendation.reasoning}
+
+${report.actionableRecommendations && report.actionableRecommendations.length > 0 ? `ACTIONABLE RECOMMENDATIONS:
+${report.actionableRecommendations.map((rec, i) => `${i + 1}. ${rec}`).join('\n')}
+
+` : ''}VTAX BENEFITS: ${report.vtaxBenefits}
 S&P 500 BENEFITS: ${report.sp500Benefits}
 
-SUMMARY: ${report.summary}
+SUMMARY & RECOMMENDATIONS: ${report.summaryRecommendations}
 
 NEXT STEPS:
 ${report.nextSteps.map((step, i) => `${i + 1}. ${step}`).join('\n')}
 
 VERIFICATION LINKS:
-- TradingView: ${report.stockAnalysis.verificationLinks.tradingView}
-- Morningstar: ${report.stockAnalysis.verificationLinks.morningstar}
-- Yahoo Finance: ${report.stockAnalysis.verificationLinks.yahooFinance}
+- Technical Chart: ${report.mainStockAnalysis.verificationLinks.technical}
+- Fundamentals Data: ${report.mainStockAnalysis.verificationLinks.fundamentals}
 
 DISCLAIMER: ${report.disclaimer}
 

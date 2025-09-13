@@ -2,8 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertSubmissionSchema } from "@shared/schema";
-import { StockAnalysisService } from "./services/stockAnalysis";
-import { ReportGeneratorService, PersonalizedReport } from "./services/reportGenerator";
+import { StockAnalysisService, type PersonalizedReport } from "./services/stockAnalysis";
+import { ReportGeneratorService } from "./services/reportGenerator";
 import { EmailService, testGmailSending } from "./services/emailService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -20,48 +20,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create submission record
       const submission = await storage.createSubmission(validatedData);
       
-      // Collect all stocks for analysis
-      const stocks: string[] = [];
-      if (validatedData.ownsStocks) {
-        // User owns stocks - analyze their holdings
-        if (validatedData.stock1) stocks.push(validatedData.stock1);
-        if (validatedData.stock2) stocks.push(validatedData.stock2);
-        if (validatedData.stock3) stocks.push(validatedData.stock3);
-      } else {
-        // User doesn't own stocks but is interested in one
-        if (validatedData.interestedStock) {
-          stocks.push(validatedData.interestedStock);
-        }
-      }
-      
-      // Fallback if no stocks specified
-      if (stocks.length === 0) {
-        stocks.push('AAPL'); // Default analysis
-      }
-      
-      // Analyze all stocks
-      const stockAnalyses = await Promise.all(
-        stocks.map(symbol => stockAnalysisService.analyzeStock(symbol.toUpperCase()))
+      // Generate personalized report using the new service
+      const personalizedReport = await reportGeneratorService.generatePersonalizedReport(
+        submission
       );
       
-      // Store stock analyses
+      // Store stock analyses in the database
       await Promise.all(
-        stockAnalyses.map(analysis => 
+        personalizedReport.stockAnalyses.map(analysis => 
           storage.createStockAnalysis({
             symbol: analysis.symbol,
-            grade: analysis.grade.grade,
+            grade: analysis.grade,
             technicalAnalysis: analysis.technicalAnalysis,
             fundamentals: analysis.fundamentals,
             recommendation: analysis.recommendation.action,
             reasoning: analysis.recommendation.reasoning
           })
         )
-      );
-      
-      // Generate personalized report
-      const personalizedReport = await reportGeneratorService.generatePersonalizedReport(
-        submission,
-        stockAnalyses
       );
       
       // Create report record

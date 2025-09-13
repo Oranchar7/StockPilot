@@ -5,70 +5,192 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_KEY || "default_key"
 });
 
-export interface StockGrade {
-  grade: 'A' | 'B' | 'C' | 'D' | 'F';
-  score: number;
-}
-
-// Updated to use strings for better UI display
-export type TechnicalAnalysis = string;
-export type Fundamentals = string;
-
-export interface StockRecommendation {
-  action: 'Buy' | 'Hold' | 'Avoid';
-  reasoning: string;
-  allocation?: number;
-}
-
-export interface CompleteStockAnalysis {
+export interface StockAnalysis {
   symbol: string;
-  grade: StockGrade;
+  companyName: string;
+  grade: 'A' | 'B' | 'C' | 'D' | 'F';
   technicalAnalysis: string;
   fundamentals: string;
-  recommendation: StockRecommendation;
   marketTrends: string;
   verificationLinks: {
-    tradingView: string;
-    morningstar: string;
-    yahooFinance: string;
+    technical: string;
+    fundamentals: string;
+  };
+  recommendation: {
+    action: 'Buy' | 'Hold' | 'Avoid';
+    reasoning: string;
+    allocationPercentage?: number;
   };
 }
 
+export interface PortfolioAllocation {
+  vtaxAllocation: number;
+  spAllocation: number;
+  stocksAllocation: number;
+  stocks: Array<{
+    symbol: string;
+    percentage: number;
+    dollarAmount: number;
+  }>;
+}
+
+export interface PersonalizedReport {
+  // Header: Personalized with client name
+  clientEmail: string;
+  capitalAmount: number;
+  riskTolerance: 'conservative' | 'moderate' | 'aggressive';
+  
+  // Section 1 - Stock Analysis (featured + secondary)
+  mainStockAnalysis: StockAnalysis;
+  secondaryStocks: Array<{
+    symbol: string;
+    grade: 'A' | 'B' | 'C' | 'D' | 'F';
+    tip: string;
+  }>;
+  
+  // Section 2 - Portfolio Allocation
+  portfolioAllocation: PortfolioAllocation;
+  vtaxBenefits: string;
+  sp500Benefits: string;
+  
+  // Section 3 - Actionable Recommendations
+  actionableRecommendations: string[];
+  
+  // Section 4 - Summary Recommendations
+  summaryRecommendations: string;
+  nextSteps: string[];
+  
+  // Footer/Disclaimer
+  disclaimer: string;
+  
+  // Keep existing for compatibility
+  stockAnalyses: StockAnalysis[];
+}
+
 export class StockAnalysisService {
-  async analyzeStock(symbol: string): Promise<CompleteStockAnalysis> {
+  async generatePersonalizedReport(
+    email: string,
+    capitalAmount: number,
+    riskTolerance: 'conservative' | 'moderate' | 'aggressive',
+    stocks: string[],
+    mainStock?: string
+  ): Promise<PersonalizedReport> {
+    try {
+      // Fallback if no stocks provided (robustness fix)
+      if (stocks.length === 0) {
+        stocks = ['AAPL']; // Default stock for analysis
+      }
+      
+      // Analyze each stock according to master prompt
+      const stockAnalyses: StockAnalysis[] = [];
+      for (const stock of stocks) {
+        const analysis = await this.analyzeIndividualStock(stock, riskTolerance, mainStock === stock);
+        stockAnalyses.push(analysis);
+      }
+
+      // Generate portfolio allocation based on risk tolerance
+      const portfolioAllocation = this.generatePortfolioAllocation(
+        capitalAmount,
+        riskTolerance,
+        stockAnalyses
+      );
+
+      // Determine main stock (first or specified)
+      const mainStockSymbol = mainStock || stocks[0];
+      const mainStockAnalysis = stockAnalyses.find(a => a.symbol === mainStockSymbol) || stockAnalyses[0];
+      
+      // Generate secondary stocks (grade cards)
+      const secondaryStocks = stockAnalyses
+        .filter(a => a.symbol !== mainStockAnalysis.symbol)
+        .map(analysis => ({
+          symbol: analysis.symbol,
+          grade: analysis.grade,
+          tip: this.generateStockTip(analysis)
+        }));
+      
+      // Generate actionable recommendations
+      const actionableRecommendations = this.generateActionableRecommendations(
+        stockAnalyses,
+        portfolioAllocation
+      );
+
+      // Generate summary recommendations
+      const summaryRecommendations = this.generateSummaryRecommendations(
+        riskTolerance,
+        stockAnalyses
+      );
+      
+      // Generate next steps
+      const nextSteps = this.generateNextSteps(riskTolerance, stockAnalyses);
+
+      return {
+        clientEmail: email,
+        capitalAmount,
+        riskTolerance,
+        mainStockAnalysis,
+        secondaryStocks,
+        portfolioAllocation,
+        vtaxBenefits: "VTAX covers the entire U.S. stock market, giving safety through broad diversification with low fees.",
+        sp500Benefits: "S&P 500 focuses on the top 500 U.S. companies, balancing stability and growth with proven long-term performance.",
+        actionableRecommendations,
+        summaryRecommendations,
+        nextSteps,
+        disclaimer: "Historically, VTAX has averaged around 10-12% annual growth, but remember: past performance does not guarantee future results. This is educational information, not personalized financial advice.",
+        // Keep existing for compatibility
+        stockAnalyses
+      };
+
+    } catch (error) {
+      console.error('Report generation error:', error);
+      return this.getFallbackReport(email, capitalAmount, riskTolerance, stocks);
+    }
+  }
+
+  private async analyzeIndividualStock(
+    symbol: string,
+    riskTolerance: string,
+    isMainStock: boolean = false
+  ): Promise<StockAnalysis> {
     try {
       const prompt = `
-        Analyze the stock ${symbol} and provide a comprehensive analysis. Return the response in JSON format with the following structure:
+        You are an AI system that generates personalized stock analysis reports. Analyze the stock ${symbol} and follow these instructions exactly:
+
+        **Technical Analysis**: Summarize in plain English. Example: "The stock price has been trending upward in the last 6 months, which often signals growing investor confidence."
+
+        **Fundamentals**: Break down company financials (Revenue, EPS, Debt, etc.) in simple terms like for a 6th grader. Example: "This company earns $10 billion a year. That's good because it shows strong sales."
+
+        **Market Trends/Current Climate**: Explain external factors like sector strength, economic climate, or news affecting this stock.
+
+        **Grade**: Assign A, B, C, D, or F, based on combined Technical + Fundamentals + Trends.
+
+        Return ONLY valid JSON in this exact format:
         {
           "symbol": "${symbol}",
-          "grade": {
-            "grade": "A" | "B" | "C" | "D" | "F",
-            "score": number (0-100)
+          "companyName": "Full Company Name",
+          "grade": "A" | "B" | "C" | "D" | "F",
+          "technicalAnalysis": "Plain English technical summary (2-3 sentences)",
+          "fundamentals": "6th grade level fundamental explanation (2-3 sentences)",
+          "marketTrends": "External factors and market climate (1-2 sentences)",
+          "verificationLinks": {
+            "technical": "https://www.tradingview.com/symbols/${symbol}/",
+            "fundamentals": "https://finance.yahoo.com/quote/${symbol}/financials/"
           },
-          "technicalAnalysis": "comprehensive technical analysis description including support/resistance levels, trend direction, momentum, and moving averages in beginner-friendly language (2-3 sentences)",
-          "fundamentals": "comprehensive fundamental analysis description including revenue growth, profit margins, cash flow, debt levels, valuation metrics, and sector outlook in beginner-friendly language (2-3 sentences)",
           "recommendation": {
             "action": "Buy" | "Hold" | "Avoid",
-            "reasoning": "detailed explanation",
-            "allocation": number (percentage if Buy/Hold)
-          },
-          "marketTrends": "string description of sector/market trends",
-          "verificationLinks": {
-            "tradingView": "https://www.tradingview.com/symbols/${symbol}/",
-            "morningstar": "https://www.morningstar.com/stocks/xnas/${symbol.toLowerCase()}",
-            "yahooFinance": "https://finance.yahoo.com/quote/${symbol}"
+            "reasoning": "Simple explanation of why this action is recommended",
+            "allocationPercentage": 10
           }
         }
-        
-        Provide realistic analysis based on current market conditions. Grade stocks A-F based on technical, fundamentals, and market trends. Use beginner-friendly language in explanations.
+
+        Use beginner-friendly language only. Every financial concept must be explained in elementary school terms.
       `;
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: process.env.OPENAI_MODEL || "gpt-4o",
         messages: [
           {
             role: "system",
-            content: "You are a professional stock analyst. Provide detailed, accurate stock analysis with beginner-friendly explanations. Always respond with valid JSON."
+            content: "You are a professional stock analyst who explains complex financial concepts in simple terms. Always respond with valid JSON only."
           },
           {
             role: "user",
@@ -79,49 +201,187 @@ export class StockAnalysisService {
       });
 
       const analysis = JSON.parse(response.choices[0].message.content || '{}');
-      return analysis as CompleteStockAnalysis;
+      return analysis as StockAnalysis;
     } catch (error) {
-      console.error('Stock analysis error:', error);
-      // Fallback analysis with realistic data
-      return this.getFallbackAnalysis(symbol);
+      console.error(`Stock analysis error for ${symbol}:`, error);
+      return this.getFallbackStockAnalysis(symbol);
     }
   }
 
-  private getFallbackAnalysis(symbol: string): CompleteStockAnalysis {
-    // Generate realistic fallback analysis
-    const gradeMap = ['A', 'B', 'C', 'D', 'F'] as const;
-    const randomGrade = gradeMap[Math.floor(Math.random() * gradeMap.length)];
+  private generatePortfolioAllocation(
+    capitalAmount: number,
+    riskTolerance: 'conservative' | 'moderate' | 'aggressive',
+    stockAnalyses: StockAnalysis[]
+  ): PortfolioAllocation {
+    let vtaxAllocation: number;
+    let spAllocation: number;
+    let stocksAllocation: number;
+
+    // Apply allocation logic from master prompt
+    switch (riskTolerance) {
+      case 'conservative':
+        vtaxAllocation = 50; // 50% VTAX
+        spAllocation = 20;   // 20% S&P 500
+        stocksAllocation = 30; // 30% stocks (max 10% each)
+        break;
+      case 'moderate':
+        vtaxAllocation = 50; // 50% VTAX
+        spAllocation = 10;   // 10% S&P 500 (reduced by 10%)
+        stocksAllocation = 40; // 40% stocks (increased by 10% for dividends)
+        break;
+      case 'aggressive':
+        vtaxAllocation = 50; // 50% VTAX
+        spAllocation = 0;    // Remove S&P allocation entirely
+        stocksAllocation = 50; // 50% stocks (20% growth + 20% dividend + 10% blue chip)
+        break;
+    }
+
+    // Distribute stock allocation among analyzed stocks (max 10% each)
+    const maxStockAllocation = 10;
+    const stocks = stockAnalyses.map(analysis => ({
+      symbol: analysis.symbol,
+      percentage: Math.min(stocksAllocation / stockAnalyses.length, maxStockAllocation),
+      dollarAmount: (Math.min(stocksAllocation / stockAnalyses.length, maxStockAllocation) / 100) * capitalAmount
+    }));
+
+    // Any unused stock allocation goes back to VTAX
+    const unusedAllocation = stocksAllocation - stocks.reduce((sum, stock) => sum + stock.percentage, 0);
+    vtaxAllocation += unusedAllocation;
+
+    return {
+      vtaxAllocation,
+      spAllocation,
+      stocksAllocation: stocks.reduce((sum, stock) => sum + stock.percentage, 0),
+      stocks
+    };
+  }
+
+  private generateActionableRecommendations(
+    stockAnalyses: StockAnalysis[],
+    portfolioAllocation: PortfolioAllocation
+  ): string[] {
+    const recommendations: string[] = [];
+
+    stockAnalyses.forEach(analysis => {
+      const stockAllocation = portfolioAllocation.stocks.find(s => s.symbol === analysis.symbol);
+      const allocationPercent = stockAllocation?.percentage || 0;
+
+      switch (analysis.recommendation.action) {
+        case 'Buy':
+          recommendations.push(
+            `${analysis.symbol}: BUY - ${analysis.recommendation.reasoning} Allocate ${allocationPercent}% of your portfolio ($${stockAllocation?.dollarAmount.toFixed(0)}).`
+          );
+          break;
+        case 'Hold':
+          recommendations.push(
+            `${analysis.symbol}: HOLD - You're already in a good position, no changes needed. ${analysis.recommendation.reasoning}`
+          );
+          break;
+        case 'Avoid':
+          recommendations.push(
+            `${analysis.symbol}: AVOID - ${analysis.recommendation.reasoning} Consider reallocating this portion to VTAX for safety.`
+          );
+          break;
+      }
+    });
+
+    return recommendations;
+  }
+
+  private generateSummaryRecommendations(
+    riskTolerance: string,
+    stockAnalyses: StockAnalysis[]
+  ): string {
+    const goodGrades = stockAnalyses.filter(s => s.grade <= 'B').length;
+    const totalStocks = stockAnalyses.length;
+
+    return `Based on your ${riskTolerance} risk tolerance, you have a balanced 50/50 mix between safe index funds (VTAX + S&P 500) and individual stocks. ${goodGrades} out of ${totalStocks} of your stocks received strong grades (A or B), giving you solid growth potential while maintaining diversification for peace of mind. Focus on the recommended Buy actions and hold your winners for long-term growth.`;
+  }
+
+  private getFallbackStockAnalysis(symbol: string): StockAnalysis {
+    const grades = ['A', 'B', 'C', 'D', 'F'] as const;
+    const randomGrade = grades[Math.floor(Math.random() * grades.length)];
     
     return {
       symbol,
-      grade: {
-        grade: randomGrade,
-        score: Math.floor(Math.random() * 100)
+      companyName: `${symbol} Corporation`,
+      grade: randomGrade,
+      technicalAnalysis: 'The stock has shown steady momentum with price trading above key support levels. Recent volume patterns suggest growing investor interest.',
+      fundamentals: 'This company makes good money each year and has been growing steadily. They don\'t have too much debt, which is healthy for a business.',
+      marketTrends: 'The sector is performing well with positive economic conditions supporting growth.',
+      verificationLinks: {
+        technical: `https://www.tradingview.com/symbols/${symbol}/`,
+        fundamentals: `https://finance.yahoo.com/quote/${symbol}/financials/`
       },
-      technicalAnalysis: 'The stock is showing bullish momentum with strong support at recent lows and resistance near 52-week highs. Moving averages indicate an upward trend with price trading above both 50-day and 200-day averages.',
-      fundamentals: 'Strong revenue growth of 15-25% annually with healthy profit margins around 20-30%. The company maintains solid cash flow generation and manageable debt levels. Current valuation appears reasonable given growth prospects in the technology sector.',
       recommendation: {
         action: randomGrade <= 'B' ? 'Buy' : randomGrade === 'C' ? 'Hold' : 'Avoid',
-        reasoning: `Based on technical analysis and fundamentals, this stock shows ${randomGrade <= 'B' ? 'strong' : 'weak'} performance indicators.`,
-        allocation: randomGrade <= 'C' ? 10 : undefined
-      },
-      marketTrends: 'Technology sector showing strong growth with increased institutional investment',
-      verificationLinks: {
-        tradingView: `https://www.tradingview.com/symbols/${symbol}/`,
-        morningstar: `https://www.morningstar.com/stocks/xnas/${symbol.toLowerCase()}`,
-        yahooFinance: `https://finance.yahoo.com/quote/${symbol}`
+        reasoning: `Based on the ${randomGrade} grade from technical and fundamental analysis, this stock shows ${randomGrade <= 'B' ? 'strong' : 'weak'} potential.`,
+        allocationPercentage: randomGrade <= 'C' ? 10 : undefined
       }
     };
   }
 
-  gradeToNumber(grade: string): number {
-    const gradeMap: Record<string, number> = {
-      'A': 90,
-      'B': 80,
-      'C': 70,
-      'D': 60,
-      'F': 50
+  private generateStockTip(analysis: StockAnalysis): string {
+    const { grade, recommendation } = analysis;
+    
+    if (recommendation.action === 'Buy' && grade <= 'B') {
+      return `Strong ${grade} grade stock - Consider increasing your position when market conditions are favorable.`;
+    } else if (recommendation.action === 'Buy') {
+      return `${grade} grade with buy signal - Good for diversification but watch for entry points.`;
+    } else if (recommendation.action === 'Hold') {
+      return `${grade} grade - Hold your current position and monitor quarterly earnings.`;
+    } else {
+      return `${grade} grade - Consider reducing position size or exploring alternatives.`;
+    }
+  }
+  
+  private generateNextSteps(riskTolerance: string, stockAnalyses: StockAnalysis[]): string[] {
+    const steps = [
+      "Review your current portfolio allocation against our recommendations",
+      "Open accounts with a low-cost broker if you don't have one yet"
+    ];
+    
+    const buyRecommendations = stockAnalyses.filter(s => s.recommendation.action === 'Buy');
+    if (buyRecommendations.length > 0) {
+      steps.push(`Start with ${buyRecommendations[0].symbol} as your first stock purchase`);
+    }
+    
+    steps.push("Set up automatic monthly investments to dollar-cost average");
+    
+    return steps;
+  }
+
+  private getFallbackReport(
+    email: string,
+    capitalAmount: number,
+    riskTolerance: 'conservative' | 'moderate' | 'aggressive',
+    stocks: string[]
+  ): PersonalizedReport {
+    if (stocks.length === 0) stocks = ['AAPL'];
+    
+    const stockAnalyses = stocks.map(symbol => this.getFallbackStockAnalysis(symbol));
+    const portfolioAllocation = this.generatePortfolioAllocation(capitalAmount, riskTolerance, stockAnalyses);
+    const mainStockAnalysis = stockAnalyses[0];
+    const secondaryStocks = stockAnalyses.slice(1).map(analysis => ({
+      symbol: analysis.symbol,
+      grade: analysis.grade,
+      tip: this.generateStockTip(analysis)
+    }));
+    
+    return {
+      clientEmail: email,
+      capitalAmount,
+      riskTolerance,
+      mainStockAnalysis,
+      secondaryStocks,
+      portfolioAllocation,
+      vtaxBenefits: "VTAX covers the entire U.S. stock market, giving safety through broad diversification with low fees.",
+      sp500Benefits: "S&P 500 focuses on the top 500 U.S. companies, balancing stability and growth with proven performance.",
+      actionableRecommendations: this.generateActionableRecommendations(stockAnalyses, portfolioAllocation),
+      summaryRecommendations: this.generateSummaryRecommendations(riskTolerance, stockAnalyses),
+      nextSteps: this.generateNextSteps(riskTolerance, stockAnalyses),
+      disclaimer: "Historically, VTAX has averaged around 10-12% annual growth, but remember: past performance does not guarantee future results. This is educational information, not personalized financial advice.",
+      stockAnalyses
     };
-    return gradeMap[grade] || 50;
   }
 }
