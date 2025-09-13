@@ -50,6 +50,10 @@ export const insertUserSchema = createInsertSchema(users).pick({
 export const insertSubmissionSchema = createInsertSchema(submissions).omit({
   id: true,
   submissionTimestamp: true,
+}).extend({
+  capitalAmount: z.coerce.number().min(100),
+  ownsStocks: z.coerce.boolean(),
+  riskTolerance: z.enum(["conservative", "moderate", "aggressive"]),
 });
 
 export const insertStockAnalysisSchema = createInsertSchema(stockAnalyses).omit({
