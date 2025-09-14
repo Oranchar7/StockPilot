@@ -759,7 +759,7 @@ export class StockAnalysisService {
             "economicNotes": "Factual economic analysis with specific factors"
           },
           "overallGrade": "A" | "B" | "C" | "D" | "F",
-          "recommendedAction": "Buy" | "Hold" | "Avoid"
+          "recommendedAction": ${ownsStocks === false ? '"Buy" | "Avoid"' : '"Buy" | "Hold" | "Avoid"'}
         }
 
         Focus on factual analysis and precise scoring. No storytelling or client-facing language.
@@ -783,6 +783,13 @@ export class StockAnalysisService {
       });
 
       const rawAnalysis = JSON.parse(rawResponse.choices[0].message.content || '{}') as RawAnalysisData;
+      
+      // Safety check: Prevent "Hold" recommendations when user doesn't own stocks
+      if (ownsStocks === false && rawAnalysis.recommendedAction === 'Hold') {
+        console.log(`🚨 Fixed invalid "Hold" recommendation for non-owner, changing to "Avoid" for ${symbol}`);
+        rawAnalysis.recommendedAction = 'Avoid';
+      }
+      
       console.log(`✅ Stage 1 complete for ${symbol}: Grade ${rawAnalysis.overallGrade}, Action ${rawAnalysis.recommendedAction}`);
       return rawAnalysis;
     } catch (error) {
@@ -906,7 +913,7 @@ export class StockAnalysisService {
           "recommendation": {
             "action": "${rawAnalysis.recommendedAction}",
             "reasoning": "Personalized explanation that combines technical, fundamental, and economic insights with clear rationale for the ${rawAnalysis.recommendedAction} recommendation",
-            "allocationPercentage": ${rawAnalysis.recommendedAction === 'Buy' ? '10' : rawAnalysis.recommendedAction === 'Hold' ? '5' : 'null'}
+            "allocationPercentage": ${rawAnalysis.recommendedAction === 'Buy' ? '10' : 'null'}
           },
           "evidenceBasedScores": {
             "technicalScore": ${rawAnalysis.technicalScores.overallTechnicalScore},
@@ -936,6 +943,13 @@ export class StockAnalysisService {
       });
 
       const polishedAnalysis = JSON.parse(polishedResponse.choices[0].message.content || '{}') as StockAnalysis;
+      
+      // Safety check: Prevent "Hold" recommendations when user doesn't own stocks
+      if (ownsStocks === false && polishedAnalysis.recommendation?.action === 'Hold') {
+        console.log(`🚨 Fixed invalid "Hold" recommendation in polished analysis for non-owner, changing to "Avoid" for ${rawAnalysis.symbol}`);
+        polishedAnalysis.recommendation.action = 'Avoid';
+        polishedAnalysis.recommendation.allocationPercentage = undefined;
+      }
       
       // Enhance with real verifiable data if available
       if (realData) {
