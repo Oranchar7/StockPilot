@@ -569,6 +569,7 @@ export class StockAnalysisService {
       const summaryRecommendations = this.generateSummaryRecommendations(
         riskTolerance,
         stockAnalyses,
+        portfolioAllocation,
         ageBasedInsights
       );
       
@@ -1208,12 +1209,47 @@ export class StockAnalysisService {
   private generateSummaryRecommendations(
     riskTolerance: string,
     stockAnalyses: StockAnalysis[],
+    portfolioAllocation: PortfolioAllocation,
     ageBasedInsights?: AgeBasedInsights
   ): string {
+    const buyableStocks = stockAnalyses.filter(s => s.recommendation.action !== 'Avoid');
+    const avoidedStocks = stockAnalyses.filter(s => s.recommendation.action === 'Avoid');
     const goodGrades = stockAnalyses.filter(s => s.grade <= 'B').length;
     const totalStocks = stockAnalyses.length;
+    const actualStockAllocation = portfolioAllocation.stocks.reduce((sum, stock) => sum + stock.percentage, 0);
 
-    let baseSummary = `Based on your ${riskTolerance} risk tolerance, you have a balanced mix between safe index funds (VTAX + S&P 500) and individual stocks. ${goodGrades} out of ${totalStocks} of your stocks received strong grades (A or B), giving you solid growth potential while maintaining diversification for peace of mind.`;
+    let baseSummary = '';
+    
+    // Generate summary based on actual final allocation
+    if (buyableStocks.length === 0) {
+      // All stocks were avoided - default allocation used
+      baseSummary = `Based on your ${riskTolerance} risk tolerance and after analysis, your portfolio uses a safe default allocation: ${portfolioAllocation.vtaxAllocation.toFixed(1)}% VTAX and ${portfolioAllocation.spAllocation}% S&P 500. `;
+      
+      if (avoidedStocks.length > 0) {
+        const avoidedSymbols = avoidedStocks.map(s => s.symbol).join(', ');
+        baseSummary += `The stocks you selected (${avoidedSymbols}) received avoid recommendations, so we allocated everything to safe, diversified index funds instead. `;
+      }
+      
+      baseSummary += "This conservative approach prioritizes capital preservation while still providing market growth through broad diversification.";
+    } else {
+      // Some stocks are buyable
+      baseSummary = `Based on your ${riskTolerance} risk tolerance, your portfolio balances safe index funds (${(portfolioAllocation.vtaxAllocation + portfolioAllocation.spAllocation).toFixed(1)}%) with individual stock opportunities (${actualStockAllocation.toFixed(1)}%). `;
+      
+      if (buyableStocks.length > 0) {
+        baseSummary += `${buyableStocks.length} out of ${totalStocks} stocks received buy/hold recommendations, `;
+      }
+      
+      if (goodGrades > 0) {
+        baseSummary += `with ${goodGrades} receiving strong grades (A or B). `;
+      }
+      
+      if (avoidedStocks.length > 0) {
+        const avoidedSymbols = avoidedStocks.map(s => s.symbol).join(', ');
+        baseSummary += `We excluded ${avoidedSymbols} and redirected that allocation to VTAX for safety. `;
+      }
+      
+      baseSummary += "This provides growth potential while maintaining diversification for peace of mind.";
+    }
     
     // Add age-specific summary insights
     if (ageBasedInsights) {
@@ -1231,7 +1267,11 @@ export class StockAnalysisService {
         baseSummary += "Focus on capital preservation and income generation while protecting against inflation over your retirement years.";
       }
     } else {
-      baseSummary += " Focus on the recommended Buy actions and hold your winners for long-term growth.";
+      if (buyableStocks.length > 0) {
+        baseSummary += " Focus on the recommended Buy actions and hold your winners for long-term growth.";
+      } else {
+        baseSummary += " The VTAX + S&P 500 combination provides steady, long-term growth with minimal risk.";
+      }
     }
 
     return baseSummary;
@@ -1360,7 +1400,7 @@ export class StockAnalysisService {
       vtaxBenefits: "VTAX covers the entire U.S. stock market, giving safety through broad diversification with low fees.",
       sp500Benefits: "S&P 500 focuses on the top 500 U.S. companies, balancing stability and growth with proven performance.",
       actionableRecommendations: this.generateActionableRecommendations(stockAnalyses, portfolioAllocation, undefined),
-      summaryRecommendations: this.generateSummaryRecommendations(riskTolerance, stockAnalyses, undefined),
+      summaryRecommendations: this.generateSummaryRecommendations(riskTolerance, stockAnalyses, portfolioAllocation, undefined),
       nextSteps: this.generateNextSteps(riskTolerance, stockAnalyses, undefined),
       disclaimer: "Historically, VTAX has averaged around 10-12% annual growth, but remember: past performance does not guarantee future results. This is educational information, not personalized financial advice.",
       stockAnalyses
