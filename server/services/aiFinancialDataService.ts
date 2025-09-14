@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { YahooFinanceService } from './yahooFinanceService.js';
 
 const openai = new OpenAI({ 
   apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_KEY || "default_key"
@@ -77,12 +78,24 @@ export interface RealFinancialData {
 export class AIFinancialDataService {
   private cache: Map<string, { data: RealFinancialData; timestamp: number }> = new Map();
   private cacheExpiry = 60 * 60 * 1000; // 1 hour cache
+  private yahooFinanceService = new YahooFinanceService();
 
   async getRealFinancialData(symbol: string): Promise<RealFinancialData> {
+    // First try Yahoo Finance for real data
+    try {
+      console.log(`Attempting to fetch real-time data for ${symbol} from Yahoo Finance...`);
+      const yahooData = await this.yahooFinanceService.getRealFinancialData(symbol);
+      console.log(`✅ Real Yahoo Finance data retrieved for ${symbol}`);
+      return yahooData;
+    } catch (yahooError) {
+      console.log(`⚠️ Yahoo Finance failed for ${symbol}, falling back to AI generation:`, (yahooError as Error).message);
+    }
+
+    // Fallback to AI generation if Yahoo Finance fails
     try {
       console.log(`Generating AI-powered financial data for ${symbol}...`);
       
-      // Check cache first
+      // Check cache first for AI data
       const cached = this.cache.get(symbol.toUpperCase());
       if (cached && (Date.now() - cached.timestamp) < this.cacheExpiry) {
         console.log(`Using cached AI data for ${symbol}`);
@@ -234,9 +247,10 @@ export class AIFinancialDataService {
       console.log(`✅ AI financial data generated for ${symbol}`);
       return realData;
 
-    } catch (error) {
-      console.error(`Error generating AI financial data for ${symbol}:`, error);
-      // Return fallback data if AI generation fails
+    } catch (aiError) {
+      console.error(`Error generating AI financial data for ${symbol}:`, aiError);
+      // Return fallback data if both Yahoo Finance and AI generation fail
+      console.log(`⚠️ AI generation also failed for ${symbol}, using fallback data`);
       return this.getFallbackFinancialData(symbol);
     }
   }
