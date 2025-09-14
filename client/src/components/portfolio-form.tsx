@@ -235,14 +235,9 @@ export default function PortfolioForm() {
       // Success toast
       toast({
         title: "🎉 Report Generated!",
-        description: "Your personalized stock analysis is ready below.",
+        description: "Your personalized stock analysis is ready.",
         duration: 4000,
       });
-      
-      // Scroll to results
-      setTimeout(() => {
-        document.getElementById('report-results')?.scrollIntoView({ behavior: 'smooth' });
-      }, 500);
     },
     onError: (error) => {
       // Reset loading stage on error
@@ -299,7 +294,7 @@ export default function PortfolioForm() {
                 
                 <div className="space-y-2">
                   <h3 className="text-2xl font-bold text-foreground">Analyzing Your Portfolio</h3>
-                  <p className="text-muted-foreground">Our AI is examining market data and crunching the numbers...</p>
+                  <p className="text-muted-foreground">Our AI is examining market data and generating your personalized report...</p>
                 </div>
                 
                 <div className="space-y-4">
@@ -309,16 +304,16 @@ export default function PortfolioForm() {
                   </div>
                   <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
                     <DollarSign className="w-5 h-5 text-blue-500 animate-pulse" />
-                    <span className="text-sm">Calculating optimal portfolio allocation</span>
+                    <span className="text-sm">Calculating optimal portfolio allocation for your risk level</span>
                   </div>
                   <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
                     <ChartLine className="w-5 h-5 text-purple-500 animate-bounce delay-100" />
-                    <span className="text-sm">Evaluating market conditions</span>
+                    <span className="text-sm">Generating personalized investment recommendations</span>
                   </div>
                 </div>
                 
                 <div className="text-xs text-muted-foreground">
-                  ⏱️ Analysis in progress...
+                  ⏱️ This usually takes 30-60 seconds
                 </div>
               </CardContent>
             </Card>
