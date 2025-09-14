@@ -483,7 +483,8 @@ export class StockAnalysisService {
     riskTolerance: 'conservative' | 'moderate' | 'aggressive',
     stocks: string[],
     mainStock?: string,
-    ageRange?: AgeRange
+    ageRange?: AgeRange,
+    ownsStocks?: boolean
   ): Promise<PersonalizedReport> {
     try {
       // Fallback if no stocks provided (robustness fix)
@@ -517,7 +518,8 @@ export class StockAnalysisService {
           stock, 
           riskTolerance, 
           mainStock === stock,
-          ageBasedInsights?.timeHorizon
+          ageBasedInsights?.timeHorizon,
+          ownsStocks
         );
         stockAnalyses.push(analysis);
       }
@@ -601,7 +603,8 @@ export class StockAnalysisService {
     symbol: string,
     riskTolerance: string,
     isMainStock: boolean = false,
-    timeHorizon?: TimeHorizonProfile
+    timeHorizon?: TimeHorizonProfile,
+    ownsStocks?: boolean
   ): Promise<StockAnalysis> {
     try {
       // Generate AI-powered financial data
@@ -614,14 +617,15 @@ export class StockAnalysisService {
       }
 
       // STAGE 1: Data Processing with GPT-4o-mini (low temperature)
-      const rawAnalysis = await this.performRawAnalysis(symbol, realData);
+      const rawAnalysis = await this.performRawAnalysis(symbol, realData, ownsStocks);
       
       // STAGE 2: Narrative Polishing with GPT-4o/GPT-5 (higher temperature)
       const polishedAnalysis = await this.polishAnalysisNarrative(
         rawAnalysis, 
         realData, 
         riskTolerance, 
-        isMainStock
+        isMainStock,
+        ownsStocks
       );
       
       return polishedAnalysis;
@@ -637,7 +641,8 @@ export class StockAnalysisService {
    */
   private async performRawAnalysis(
     symbol: string,
-    realData: RealFinancialData | null
+    realData: RealFinancialData | null,
+    ownsStocks?: boolean
   ): Promise<RawAnalysisData> {
     try {
       console.log(`🔢 Stage 1: Data processing for ${symbol} with GPT-4o-mini`);
@@ -718,9 +723,13 @@ export class StockAnalysisService {
         - Grade: A (90-100), B (80-89), C (70-79), D (60-69), F (<60)
         
         5. Recommendation Logic:
-        - Buy: Overall score 75+, no major red flags
+        ${ownsStocks === false 
+          ? `- Buy: Overall score 75+, no major red flags
+        - Avoid: Overall score <75 or any concerns
+        - NOTE: Do not use "Hold" since the client does not currently own this stock`
+          : `- Buy: Overall score 75+, no major red flags  
         - Hold: Overall score 60-74
-        - Avoid: Overall score <60 or major concerns
+        - Avoid: Overall score <60 or major concerns`}
 
         Return ONLY valid JSON in this exact format:
         {
@@ -791,7 +800,7 @@ export class StockAnalysisService {
           economicNotes: "Economic conditions present moderate challenges"
         },
         overallGrade: 'C',
-        recommendedAction: 'Hold'
+        recommendedAction: ownsStocks === false ? 'Avoid' : 'Hold'
       };
     }
   }
@@ -804,7 +813,8 @@ export class StockAnalysisService {
     rawAnalysis: RawAnalysisData,
     realData: RealFinancialData | null,
     riskTolerance: string,
-    isMainStock: boolean
+    isMainStock: boolean,
+    ownsStocks?: boolean
   ): Promise<StockAnalysis> {
     try {
       console.log(`✨ Stage 2: Narrative polishing for ${rawAnalysis.symbol} with GPT-4o/GPT-5`);

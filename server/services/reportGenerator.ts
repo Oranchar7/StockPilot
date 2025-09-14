@@ -26,7 +26,8 @@ export class ReportGeneratorService {
       submission.riskTolerance as 'conservative' | 'moderate' | 'aggressive',
       stocks,
       mainStock,
-      submission.ageRange as AgeRange | undefined
+      submission.ageRange as AgeRange | undefined,
+      submission.ownsStocks
     );
   }
 }
