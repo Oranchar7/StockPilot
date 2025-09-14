@@ -1033,33 +1033,46 @@ export class StockAnalysisService {
     let spAllocation: number;
     let stocksAllocation: number;
 
-    // Apply allocation logic from master prompt
-    switch (riskTolerance) {
-      case 'conservative':
-        vtaxAllocation = 50; // 50% VTAX
-        spAllocation = 20;   // 20% S&P 500
-        stocksAllocation = 30; // 30% stocks (max 10% each)
-        break;
-      case 'moderate':
-        vtaxAllocation = 50; // 50% VTAX
-        spAllocation = 10;   // 10% S&P 500 (reduced by 10%)
-        stocksAllocation = 40; // 40% stocks (increased by 10% for dividends)
-        break;
-      case 'aggressive':
-        vtaxAllocation = 50; // 50% VTAX
-        spAllocation = 0;    // Remove S&P allocation entirely
-        stocksAllocation = 50; // 50% stocks (20% growth + 20% dividend + 10% blue chip)
-        break;
-    }
-
     // Filter out stocks with "Avoid" recommendations before allocation
     const buyableStocks = stockAnalyses.filter(analysis => 
       analysis.recommendation?.action !== 'Avoid'
     );
     
     console.log(`📊 Portfolio allocation: ${buyableStocks.length} out of ${stockAnalyses.length} stocks passed screening`);
+
+    // Special case: No stocks selected or all stocks avoided - use default 80/20 VTAX/S&P allocation
+    if (buyableStocks.length === 0) {
+      console.log(`🏛️ No buyable stocks found - using default allocation: 80% VTAX / 20% S&P500`);
+      vtaxAllocation = 80; // 80% VTAX (safe default)
+      spAllocation = 20;   // 20% S&P 500
+      stocksAllocation = 0; // No individual stock allocation
+    } else {
+      // Apply risk-based allocation when stocks are available
+      switch (riskTolerance) {
+        case 'conservative':
+          vtaxAllocation = 50; // 50% VTAX
+          spAllocation = 20;   // 20% S&P 500
+          stocksAllocation = 30; // 30% stocks (growth, dividend, blue chip - max 10% each)
+          break;
+        case 'moderate':
+          vtaxAllocation = 50; // 50% VTAX
+          spAllocation = 10;   // 10% S&P 500 (reduced by 10%)
+          stocksAllocation = 40; // 40% stocks (increased for dividends - max 10% each)
+          break;
+        case 'aggressive':
+          vtaxAllocation = 50; // 50% VTAX
+          spAllocation = 0;    // Remove S&P allocation entirely
+          stocksAllocation = 50; // 50% stocks (growth + dividend + blue chip - max 10% each)
+          break;
+      }
+      console.log(`📈 Risk-based allocation for ${riskTolerance}: ${vtaxAllocation}% VTAX / ${spAllocation}% S&P / ${stocksAllocation}% stocks`);
+    }
     
-    // Distribute stock allocation among buyable stocks only (max 10% each)
+    // Categorize buyable stocks into Growth, Dividend, and Blue Chip types
+    const categorizedStocks = this.categorizeStocks(buyableStocks);
+    console.log(`📂 Stock categories: ${categorizedStocks.growth.length} Growth | ${categorizedStocks.dividend.length} Dividend | ${categorizedStocks.blueChip.length} Blue Chip`);
+    
+    // Distribute stock allocation among categorized stocks (max 10% each stock, balanced across categories)
     const maxStockAllocation = 10;
     const stocks = stockAnalyses.map(analysis => {
       // Only allocate to non-Avoid recommendations
@@ -1072,12 +1085,15 @@ export class StockAnalysisService {
         };
       }
       
-      // Calculate allocation for buyable stocks
+      // Find which category this stock belongs to and calculate allocation
+      const stockCategory = this.getStockCategory(analysis, categorizedStocks);
+      const categoryAllocation = this.calculateCategoryAllocation(stocksAllocation, categorizedStocks);
+      
       const allocationPerStock = buyableStocks.length > 0 
-        ? Math.min(stocksAllocation / buyableStocks.length, maxStockAllocation)
+        ? Math.min(categoryAllocation[stockCategory] / categorizedStocks[stockCategory].length, maxStockAllocation)
         : 0;
       
-      console.log(`✅ Including ${analysis.symbol} in portfolio: ${allocationPerStock}%`);
+      console.log(`✅ Including ${analysis.symbol} (${stockCategory}) in portfolio: ${allocationPerStock.toFixed(1)}%`);
       return {
         symbol: analysis.symbol,
         percentage: allocationPerStock,
@@ -1085,14 +1101,17 @@ export class StockAnalysisService {
       };
     });
 
-    // Any unused stock allocation (from avoided stocks or rounding) goes back to VTAX
+    // KEY PRINCIPLE: Any unused stock allocation ALWAYS defaults back to VTAX for safety
+    // This includes allocation from avoided stocks, rounding errors, or any other unused portions
     const actualStockAllocation = stocks.reduce((sum, stock) => sum + stock.percentage, 0);
     const unusedAllocation = stocksAllocation - actualStockAllocation;
     vtaxAllocation += unusedAllocation;
     
     if (unusedAllocation > 0) {
-      console.log(`🔄 Redirecting ${unusedAllocation.toFixed(1)}% unused stock allocation to VTAX (safer option)`);
+      console.log(`🔄 VTAX Safety Net: Redirecting ${unusedAllocation.toFixed(1)}% unused allocation to VTAX (default fallback)`);
     }
+    
+    console.log(`📊 Final allocation: ${vtaxAllocation.toFixed(1)}% VTAX | ${spAllocation}% S&P500 | ${actualStockAllocation.toFixed(1)}% Individual Stocks`);
 
     return {
       vtaxAllocation,
@@ -1268,6 +1287,113 @@ export class StockAnalysisService {
     } else {
       return `${grade} grade - Consider reducing position size or exploring alternatives.`;
     }
+  }
+
+  /**
+   * Categorize stocks into Growth, Dividend, and Blue Chip based on their characteristics
+   */
+  private categorizeStocks(buyableStocks: StockAnalysis[]): {
+    growth: StockAnalysis[];
+    dividend: StockAnalysis[];
+    blueChip: StockAnalysis[];
+  } {
+    const growth: StockAnalysis[] = [];
+    const dividend: StockAnalysis[] = [];
+    const blueChip: StockAnalysis[] = [];
+
+    for (const stock of buyableStocks) {
+      const category = this.determineStockCategory(stock);
+      
+      switch (category) {
+        case 'growth':
+          growth.push(stock);
+          break;
+        case 'dividend':
+          dividend.push(stock);
+          break;
+        case 'blueChip':
+          blueChip.push(stock);
+          break;
+      }
+    }
+
+    return { growth, dividend, blueChip };
+  }
+
+  /**
+   * Determine the primary category for a stock based on its analysis
+   */
+  private determineStockCategory(analysis: StockAnalysis): 'growth' | 'dividend' | 'blueChip' {
+    const symbol = analysis.symbol.toUpperCase();
+    const grade = analysis.grade;
+    
+    // Blue chip stocks (large, established, high-grade companies)
+    const blueChipSymbols = ['AAPL', 'MSFT', 'GOOGL', 'GOOG', 'AMZN', 'BRK.A', 'BRK.B', 'JNJ', 'JPM', 'PG', 'KO', 'PEP', 'WMT', 'DIS', 'HD', 'MCD', 'IBM', 'GE'];
+    if (blueChipSymbols.includes(symbol) || (grade <= 'B' && analysis.evidenceBasedScores?.fundamentalScore >= 80)) {
+      return 'blueChip';
+    }
+    
+    // Dividend-focused stocks (check for dividend yield or dividend mentions)
+    const dividendKeywords = ['dividend', 'yield', 'income', 'distribution'];
+    const hasStrongDividend = analysis.fundamentals?.toLowerCase().includes('dividend') || 
+                             analysis.recommendation?.reasoning?.toLowerCase().includes('dividend') ||
+                             dividendKeywords.some(keyword => analysis.fundamentals?.toLowerCase().includes(keyword));
+    
+    if (hasStrongDividend) {
+      return 'dividend';
+    }
+    
+    // Growth stocks (everything else, typically newer/smaller companies or high-growth potential)
+    return 'growth';
+  }
+
+  /**
+   * Get the category for a specific stock from the categorized results
+   */
+  private getStockCategory(analysis: StockAnalysis, categorizedStocks: {
+    growth: StockAnalysis[];
+    dividend: StockAnalysis[];
+    blueChip: StockAnalysis[];
+  }): 'growth' | 'dividend' | 'blueChip' {
+    if (categorizedStocks.growth.includes(analysis)) return 'growth';
+    if (categorizedStocks.dividend.includes(analysis)) return 'dividend';
+    if (categorizedStocks.blueChip.includes(analysis)) return 'blueChip';
+    return 'growth'; // default fallback
+  }
+
+  /**
+   * Calculate allocation percentages for each stock category
+   */
+  private calculateCategoryAllocation(totalStockAllocation: number, categorizedStocks: {
+    growth: StockAnalysis[];
+    dividend: StockAnalysis[];
+    blueChip: StockAnalysis[];
+  }): { growth: number; dividend: number; blueChip: number } {
+    const totalStocks = categorizedStocks.growth.length + categorizedStocks.dividend.length + categorizedStocks.blueChip.length;
+    
+    if (totalStocks === 0) {
+      return { growth: 0, dividend: 0, blueChip: 0 };
+    }
+
+    // Distribute allocation proportionally based on number of stocks in each category
+    // This ensures balanced representation across all categories
+    const growthAllocation = categorizedStocks.growth.length > 0 
+      ? (totalStockAllocation * categorizedStocks.growth.length) / totalStocks
+      : 0;
+    
+    const dividendAllocation = categorizedStocks.dividend.length > 0 
+      ? (totalStockAllocation * categorizedStocks.dividend.length) / totalStocks
+      : 0;
+    
+    const blueChipAllocation = categorizedStocks.blueChip.length > 0 
+      ? (totalStockAllocation * categorizedStocks.blueChip.length) / totalStocks
+      : 0;
+
+    return {
+      growth: growthAllocation,
+      dividend: dividendAllocation,
+      blueChip: blueChipAllocation
+    };
   }
   
   private generateNextSteps(
