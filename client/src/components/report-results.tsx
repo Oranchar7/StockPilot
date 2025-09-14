@@ -21,7 +21,11 @@ import {
   BarChart3,
   Brain,
   Globe,
-  Zap
+  Zap,
+  Clock,
+  Users,
+  AlertTriangle,
+  Info
 } from "lucide-react";
 
 interface StockGradeCard {
@@ -30,10 +34,36 @@ interface StockGradeCard {
   tip: string;
 }
 
+interface AgeBasedInsights {
+  ageRange: string;
+  timeHorizon: {
+    ageRange: string;
+    timeHorizonYears: number;
+    lifeStage: string;
+    investmentFocus: string;
+    riskCapacity: string;
+  };
+  riskToleranceValidation: {
+    isAppropriate: boolean;
+    warning?: string;
+    recommendation?: string;
+  };
+  lifeStageGuidance: {
+    primaryFocus: string;
+    keyConsiderations: string[];
+    commonMistakes: string[];
+  };
+  ageAdjustedAllocation: {
+    reasoning: string;
+    adjustments: string[];
+  };
+}
+
 interface ReportData {
   clientEmail: string;
   capitalAmount: number;
   riskTolerance: 'conservative' | 'moderate' | 'aggressive';
+  ageBasedInsights?: AgeBasedInsights;
   mainStockAnalysis: {
     symbol: string;
     companyName: string;
@@ -276,6 +306,163 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
           </div>
         </div>
 
+        {/* Age-Based Insights Section - NEW */}
+        {reportData.ageBasedInsights && (
+          <Card className="mb-8 border-2 border-blue-200 bg-blue-50/30 dark:bg-blue-950/20">
+            <CardHeader>
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
+                  <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-xl" data-testid="age-insights-title">
+                    Age-Based Investment Profile ({reportData.ageBasedInsights.ageRange})
+                  </CardTitle>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Personalized recommendations for your {reportData.ageBasedInsights.timeHorizon.lifeStage} stage
+                  </p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Time Horizon Profile */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-white dark:bg-gray-800 rounded-lg border" data-testid="time-horizon-profile">
+                <div className="text-center">
+                  <div className="flex items-center justify-center mb-2">
+                    <Clock className="h-5 w-5 text-green-600 mr-2" />
+                    <span className="text-sm font-medium text-muted-foreground">Time Horizon</span>
+                  </div>
+                  <div className="text-2xl font-bold text-foreground" data-testid="text-time-horizon">
+                    {reportData.ageBasedInsights.timeHorizon.timeHorizonYears} years
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center mb-2">
+                    <TrendingUp className="h-5 w-5 text-blue-600 mr-2" />
+                    <span className="text-sm font-medium text-muted-foreground">Life Stage</span>
+                  </div>
+                  <div className="text-lg font-semibold text-foreground" data-testid="text-life-stage">
+                    {reportData.ageBasedInsights.timeHorizon.lifeStage}
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center mb-2">
+                    <Target className="h-5 w-5 text-purple-600 mr-2" />
+                    <span className="text-sm font-medium text-muted-foreground">Focus</span>
+                  </div>
+                  <div className="text-sm font-semibold text-foreground" data-testid="text-investment-focus">
+                    {reportData.ageBasedInsights.timeHorizon.investmentFocus}
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center mb-2">
+                    <Activity className="h-5 w-5 text-orange-600 mr-2" />
+                    <span className="text-sm font-medium text-muted-foreground">Risk Capacity</span>
+                  </div>
+                  <div className="text-lg font-semibold text-foreground capitalize" data-testid="text-risk-capacity">
+                    {reportData.ageBasedInsights.timeHorizon.riskCapacity}
+                  </div>
+                </div>
+              </div>
+
+              {/* Risk Tolerance Validation */}
+              {!reportData.ageBasedInsights.riskToleranceValidation.isAppropriate && (
+                <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4" data-testid="risk-tolerance-warning">
+                  <div className="flex items-start space-x-3">
+                    <AlertTriangle className="h-5 w-5 text-yellow-600 dark:text-yellow-500 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <h4 className="font-semibold text-yellow-800 dark:text-yellow-200 mb-2" data-testid="warning-title">
+                        Age-Risk Alignment Notice
+                      </h4>
+                      <p className="text-sm text-yellow-700 dark:text-yellow-300 mb-2" data-testid="warning-message">
+                        {reportData.ageBasedInsights.riskToleranceValidation.warning}
+                      </p>
+                      {reportData.ageBasedInsights.riskToleranceValidation.recommendation && (
+                        <p className="text-sm text-yellow-800 dark:text-yellow-200 font-medium" data-testid="warning-recommendation">
+                          💡 Recommendation: {reportData.ageBasedInsights.riskToleranceValidation.recommendation}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {reportData.ageBasedInsights.riskToleranceValidation.isAppropriate && (
+                <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4" data-testid="risk-tolerance-appropriate">
+                  <div className="flex items-center space-x-3">
+                    <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
+                    <p className="text-sm text-green-700 dark:text-green-300 font-medium" data-testid="appropriate-message">
+                      Your {reportData.riskTolerance} risk tolerance aligns well with your age range and time horizon.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Age-Adjusted Allocation Explanation */}
+              {reportData.ageBasedInsights.ageAdjustedAllocation.adjustments.length > 0 && (
+                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4" data-testid="allocation-adjustments">
+                  <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-3 flex items-center" data-testid="adjustments-title">
+                    <PieChart className="h-4 w-4 mr-2" />
+                    Portfolio Adjustments for Your Age
+                  </h4>
+                  <p className="text-sm text-blue-700 dark:text-blue-300 mb-3" data-testid="adjustments-reasoning">
+                    {reportData.ageBasedInsights.ageAdjustedAllocation.reasoning}
+                  </p>
+                  <ul className="space-y-2">
+                    {reportData.ageBasedInsights.ageAdjustedAllocation.adjustments.map((adjustment, index) => (
+                      <li key={index} className="flex items-start space-x-2" data-testid={`adjustment-${index}`}>
+                        <ArrowRight className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                        <span className="text-sm text-blue-700 dark:text-blue-300">{adjustment}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Life-Stage Guidance */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-white dark:bg-gray-800 border rounded-lg p-4" data-testid="primary-focus-card">
+                  <h5 className="font-semibold text-foreground mb-2 flex items-center">
+                    <Target className="h-4 w-4 mr-2 text-green-600" />
+                    Primary Focus
+                  </h5>
+                  <p className="text-sm text-muted-foreground" data-testid="primary-focus-text">
+                    {reportData.ageBasedInsights.lifeStageGuidance.primaryFocus}
+                  </p>
+                </div>
+                <div className="bg-white dark:bg-gray-800 border rounded-lg p-4" data-testid="key-considerations-card">
+                  <h5 className="font-semibold text-foreground mb-2 flex items-center">
+                    <Lightbulb className="h-4 w-4 mr-2 text-blue-600" />
+                    Key Considerations
+                  </h5>
+                  <ul className="text-sm text-muted-foreground space-y-1">
+                    {reportData.ageBasedInsights.lifeStageGuidance.keyConsiderations.slice(0, 3).map((consideration, index) => (
+                      <li key={index} className="flex items-start space-x-1" data-testid={`consideration-${index}`}>
+                        <span className="text-blue-600 font-bold mt-0.5">•</span>
+                        <span>{consideration}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="bg-white dark:bg-gray-800 border rounded-lg p-4" data-testid="common-mistakes-card">
+                  <h5 className="font-semibold text-foreground mb-2 flex items-center">
+                    <AlertCircle className="h-4 w-4 mr-2 text-orange-600" />
+                    Common Mistakes
+                  </h5>
+                  <ul className="text-sm text-muted-foreground space-y-1">
+                    {reportData.ageBasedInsights.lifeStageGuidance.commonMistakes.slice(0, 3).map((mistake, index) => (
+                      <li key={index} className="flex items-start space-x-1" data-testid={`mistake-${index}`}>
+                        <span className="text-orange-600 font-bold mt-0.5">⚠</span>
+                        <span>{mistake}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Stock Analysis Grade */}
         <Card className="mb-8">
           <CardHeader className="text-center">
@@ -480,6 +667,11 @@ export default function ReportResults({ reportData, reportId, emailSent, onBackT
             <CardTitle className="flex items-center">
               <PieChart className="h-5 w-5 mr-2 text-primary" />
               Your Personalized Portfolio Allocation
+              {reportData.ageBasedInsights && (
+                <Badge variant="secondary" className="ml-3" data-testid="age-adjusted-badge">
+                  Age-Adjusted for {reportData.ageBasedInsights.ageRange}
+                </Badge>
+              )}
             </CardTitle>
             <p className="text-muted-foreground">
               Based on your ${reportData.capitalAmount.toLocaleString()} investment

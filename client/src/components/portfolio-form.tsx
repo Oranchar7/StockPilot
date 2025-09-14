@@ -139,6 +139,9 @@ const formSchema = insertSubmissionSchema.extend({
   riskTolerance: z.enum(["conservative", "moderate", "aggressive"], {
     required_error: "Please select your risk tolerance"
   }),
+  ageRange: z.enum(["18-25", "26-35", "36-45", "46-55", "56-65", "65+"], {
+    required_error: "Please select your age range"
+  }),
   interestedStock: z.string().transform((val) => val.trim().toUpperCase())
 }).superRefine((data, ctx) => {
   if (data.ownsStocks) {
@@ -181,7 +184,8 @@ export default function PortfolioForm() {
       stock3: "",
       interestedStock: "",
       mainStock: "",
-      riskTolerance: undefined
+      riskTolerance: undefined,
+      ageRange: undefined
     }
   });
 
@@ -191,12 +195,13 @@ export default function PortfolioForm() {
   // Calculate progress
   const calculateProgress = () => {
     let progress = 0;
-    if (watchedValues.email) progress += 20;
-    if (watchedValues.capitalAmount) progress += 20;
-    if (watchedValues.ownsStocks !== undefined) progress += 20;
-    if (watchedValues.ownsStocks && watchedValues.stock1) progress += 20;
-    if (!watchedValues.ownsStocks && watchedValues.interestedStock) progress += 20;
-    if (watchedValues.riskTolerance) progress += 20;
+    if (watchedValues.email) progress += 17;
+    if (watchedValues.capitalAmount) progress += 17;
+    if (watchedValues.ownsStocks !== undefined) progress += 16;
+    if (watchedValues.ownsStocks && watchedValues.stock1) progress += 17;
+    if (!watchedValues.ownsStocks && watchedValues.interestedStock) progress += 17;
+    if (watchedValues.riskTolerance) progress += 16;
+    if (watchedValues.ageRange) progress += 17;
     return Math.min(progress, 100);
   };
 
@@ -396,6 +401,82 @@ export default function PortfolioForm() {
                 <p className="text-sm text-muted-foreground">
                   Don't worry, this is just for planning your portfolio allocation (minimum $100)
                 </p>
+              </div>
+
+              {/* Age Range */}
+              <div className="space-y-3">
+                <Label>
+                  What's your age range? <span className="text-destructive">*</span>
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                  Your age helps us recommend investments that match your time horizon and life stage.
+                </p>
+                <RadioGroup
+                  value={watchedValues.ageRange || ""}
+                  onValueChange={(value) => {
+                    setValue("ageRange", value as "18-25" | "26-35" | "36-45" | "46-55" | "56-65" | "65+");
+                    setProgress(calculateProgress());
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+                >
+                  <Label 
+                    htmlFor="18-25" 
+                    className="flex flex-col p-3 border border-input rounded-md cursor-pointer hover:bg-accent transition-colors"
+                    data-testid="radio-age-18-25"
+                  >
+                    <RadioGroupItem value="18-25" id="18-25" className="mb-1 self-start" />
+                    <div className="font-medium text-sm">18-25</div>
+                    <div className="text-xs text-muted-foreground">Building wealth, long time horizon</div>
+                  </Label>
+                  <Label 
+                    htmlFor="26-35" 
+                    className="flex flex-col p-3 border border-input rounded-md cursor-pointer hover:bg-accent transition-colors"
+                    data-testid="radio-age-26-35"
+                  >
+                    <RadioGroupItem value="26-35" id="26-35" className="mb-1 self-start" />
+                    <div className="font-medium text-sm">26-35</div>
+                    <div className="text-xs text-muted-foreground">Career growth, maximizing returns</div>
+                  </Label>
+                  <Label 
+                    htmlFor="36-45" 
+                    className="flex flex-col p-3 border border-input rounded-md cursor-pointer hover:bg-accent transition-colors"
+                    data-testid="radio-age-36-45"
+                  >
+                    <RadioGroupItem value="36-45" id="36-45" className="mb-1 self-start" />
+                    <div className="font-medium text-sm">36-45</div>
+                    <div className="text-xs text-muted-foreground">Peak earning years, balancing growth</div>
+                  </Label>
+                  <Label 
+                    htmlFor="46-55" 
+                    className="flex flex-col p-3 border border-input rounded-md cursor-pointer hover:bg-accent transition-colors"
+                    data-testid="radio-age-46-55"
+                  >
+                    <RadioGroupItem value="46-55" id="46-55" className="mb-1 self-start" />
+                    <div className="font-medium text-sm">46-55</div>
+                    <div className="text-xs text-muted-foreground">Pre-retirement, preserving capital</div>
+                  </Label>
+                  <Label 
+                    htmlFor="56-65" 
+                    className="flex flex-col p-3 border border-input rounded-md cursor-pointer hover:bg-accent transition-colors"
+                    data-testid="radio-age-56-65"
+                  >
+                    <RadioGroupItem value="56-65" id="56-65" className="mb-1 self-start" />
+                    <div className="font-medium text-sm">56-65</div>
+                    <div className="text-xs text-muted-foreground">Nearing retirement, income focus</div>
+                  </Label>
+                  <Label 
+                    htmlFor="65+" 
+                    className="flex flex-col p-3 border border-input rounded-md cursor-pointer hover:bg-accent transition-colors"
+                    data-testid="radio-age-65-plus"
+                  >
+                    <RadioGroupItem value="65+" id="65+" className="mb-1 self-start" />
+                    <div className="font-medium text-sm">65+</div>
+                    <div className="text-xs text-muted-foreground">Retirement, steady income priority</div>
+                  </Label>
+                </RadioGroup>
+                {form.formState.errors.ageRange && (
+                  <p className="text-sm text-destructive">{form.formState.errors.ageRange.message}</p>
+                )}
               </div>
 
               {/* Stock Ownership */}

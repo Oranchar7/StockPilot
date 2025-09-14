@@ -20,6 +20,7 @@ export const submissions = pgTable("submissions", {
   mainStock: text("main_stock"),
   riskTolerance: text("risk_tolerance").notNull(),
   capitalAmount: decimal("capital_amount", { precision: 12, scale: 2 }).notNull(),
+  ageRange: text("age_range"),
   submissionTimestamp: timestamp("submission_timestamp").defaultNow().notNull(),
 });
 
@@ -61,6 +62,9 @@ export const insertSubmissionSchema = createInsertSchema(submissions).omit({
   capitalAmount: z.coerce.number().min(100),
   ownsStocks: z.coerce.boolean(),
   riskTolerance: z.enum(["conservative", "moderate", "aggressive"]),
+  ageRange: z.enum(["18-25", "26-35", "36-45", "46-55", "56-65", "65+"], {
+    required_error: "Please select your age range"
+  }),
 });
 
 export const insertStockAnalysisSchema = createInsertSchema(stockAnalyses).omit({

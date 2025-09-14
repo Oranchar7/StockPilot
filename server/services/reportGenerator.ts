@@ -1,5 +1,5 @@
 import type { Submission } from "@shared/schema";
-import { StockAnalysisService, type PersonalizedReport } from "./stockAnalysis";
+import { StockAnalysisService, type PersonalizedReport, type AgeRange } from "./stockAnalysis";
 
 export class ReportGeneratorService {
   private stockAnalysisService = new StockAnalysisService();
@@ -25,7 +25,8 @@ export class ReportGeneratorService {
       parseFloat(submission.capitalAmount),
       submission.riskTolerance as 'conservative' | 'moderate' | 'aggressive',
       stocks,
-      mainStock
+      mainStock,
+      submission.ageRange as AgeRange | undefined
     );
   }
 }

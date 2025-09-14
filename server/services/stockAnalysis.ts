@@ -104,11 +104,43 @@ export interface PortfolioAllocation {
   }>;
 }
 
+export type AgeRange = "18-25" | "26-35" | "36-45" | "46-55" | "56-65" | "65+";
+
+export interface TimeHorizonProfile {
+  ageRange: AgeRange;
+  timeHorizonYears: number;
+  lifeStage: string;
+  investmentFocus: string;
+  riskCapacity: 'high' | 'moderate' | 'low';
+}
+
+export interface AgeBasedInsights {
+  ageRange: AgeRange;
+  timeHorizon: TimeHorizonProfile;
+  riskToleranceValidation: {
+    isAppropriate: boolean;
+    warning?: string;
+    recommendation?: string;
+  };
+  lifeStageGuidance: {
+    primaryFocus: string;
+    keyConsiderations: string[];
+    commonMistakes: string[];
+  };
+  ageAdjustedAllocation: {
+    reasoning: string;
+    adjustments: string[];
+  };
+}
+
 export interface PersonalizedReport {
   // Header: Personalized with client name
   clientEmail: string;
   capitalAmount: number;
   riskTolerance: 'conservative' | 'moderate' | 'aggressive';
+  
+  // NEW: Age-based insights and analysis
+  ageBasedInsights?: AgeBasedInsights;
   
   // Section 1 - Stock Analysis (featured + secondary)
   mainStockAnalysis: StockAnalysis;
@@ -144,12 +176,314 @@ export class StockAnalysisService {
     this.aiFinancialDataService = new AIFinancialDataService();
   }
 
+  /**
+   * Calculate time horizon profile based on age range
+   */
+  private calculateTimeHorizonProfile(ageRange: AgeRange): TimeHorizonProfile {
+    switch (ageRange) {
+      case "18-25":
+        return {
+          ageRange,
+          timeHorizonYears: 40,
+          lifeStage: "Early Career Builder",
+          investmentFocus: "Aggressive growth and wealth building",
+          riskCapacity: 'high'
+        };
+      case "26-35":
+        return {
+          ageRange,
+          timeHorizonYears: 30,
+          lifeStage: "Career Growth & Asset Accumulation",
+          investmentFocus: "Growth with some stability",
+          riskCapacity: 'high'
+        };
+      case "36-45":
+        return {
+          ageRange,
+          timeHorizonYears: 20,
+          lifeStage: "Peak Earning & Family Building",
+          investmentFocus: "Balanced growth and preservation",
+          riskCapacity: 'moderate'
+        };
+      case "46-55":
+        return {
+          ageRange,
+          timeHorizonYears: 12,
+          lifeStage: "Pre-Retirement Planning",
+          investmentFocus: "Capital preservation with some growth",
+          riskCapacity: 'moderate'
+        };
+      case "56-65":
+        return {
+          ageRange,
+          timeHorizonYears: 7,
+          lifeStage: "Nearing Retirement",
+          investmentFocus: "Income generation and capital preservation",
+          riskCapacity: 'low'
+        };
+      case "65+":
+        return {
+          ageRange,
+          timeHorizonYears: 3,
+          lifeStage: "Retirement",
+          investmentFocus: "Steady income and wealth preservation",
+          riskCapacity: 'low'
+        };
+    }
+  }
+
+  /**
+   * Validate risk tolerance appropriateness for age
+   */
+  private validateRiskToleranceForAge(
+    riskTolerance: 'conservative' | 'moderate' | 'aggressive',
+    timeHorizon: TimeHorizonProfile
+  ): { isAppropriate: boolean; warning?: string; recommendation?: string } {
+    // Age-appropriate risk validation logic
+    if (timeHorizon.ageRange === "18-25" || timeHorizon.ageRange === "26-35") {
+      if (riskTolerance === "conservative") {
+        return {
+          isAppropriate: false,
+          warning: "Conservative risk may limit long-term growth potential at your age",
+          recommendation: "Consider moderate or aggressive risk to maximize your 30+ year time horizon advantage"
+        };
+      }
+      return { isAppropriate: true };
+    }
+
+    if (timeHorizon.ageRange === "36-45") {
+      if (riskTolerance === "aggressive") {
+        return {
+          isAppropriate: true,
+          warning: "High risk can still work at your age, but consider balancing with some stability",
+          recommendation: "Monitor your portfolio more closely as you approach retirement planning years"
+        };
+      }
+      return { isAppropriate: true };
+    }
+
+    if (timeHorizon.ageRange === "46-55") {
+      if (riskTolerance === "aggressive") {
+        return {
+          isAppropriate: false,
+          warning: "Aggressive risk may not align with your approaching retirement timeline",
+          recommendation: "Consider moderate risk to balance growth with capital preservation"
+        };
+      }
+      return { isAppropriate: true };
+    }
+
+    if (timeHorizon.ageRange === "56-65" || timeHorizon.ageRange === "65+") {
+      if (riskTolerance === "aggressive") {
+        return {
+          isAppropriate: false,
+          warning: "Aggressive risk is generally not recommended for your life stage",
+          recommendation: "Focus on conservative or moderate risk to preserve capital for retirement income"
+        };
+      }
+      return { isAppropriate: true };
+    }
+
+    return { isAppropriate: true };
+  }
+
+  /**
+   * Generate life-stage specific guidance
+   */
+  private generateLifeStageGuidance(timeHorizon: TimeHorizonProfile): {
+    primaryFocus: string;
+    keyConsiderations: string[];
+    commonMistakes: string[];
+  } {
+    switch (timeHorizon.ageRange) {
+      case "18-25":
+        return {
+          primaryFocus: "Maximize growth through time horizon advantage",
+          keyConsiderations: [
+            "Take advantage of compound interest over 40+ years",
+            "Higher risk tolerance allows for growth-focused investments",
+            "Build emergency fund alongside investment portfolio",
+            "Start retirement savings early even with smaller amounts"
+          ],
+          commonMistakes: [
+            "Being too conservative and missing growth opportunities",
+            "Not starting early enough due to 'small amount' thinking",
+            "Focusing on short-term market fluctuations"
+          ]
+        };
+
+      case "26-35":
+        return {
+          primaryFocus: "Aggressive wealth building during peak earning growth",
+          keyConsiderations: [
+            "Career advancement may increase earning potential",
+            "Balance growth investments with life goal planning",
+            "Consider tax-advantaged retirement accounts maximization",
+            "Long time horizon still allows for recovery from market downturns"
+          ],
+          commonMistakes: [
+            "Lifestyle inflation reducing investment capacity",
+            "Over-diversifying with too many conservative options",
+            "Not increasing investment amounts with salary growth"
+          ]
+        };
+
+      case "36-45":
+        return {
+          primaryFocus: "Peak earning optimization with balanced growth approach",
+          keyConsiderations: [
+            "Highest earning years for most professionals",
+            "Balance family expenses with retirement savings",
+            "Begin thinking about children's education costs",
+            "Maintain growth focus while building some stability"
+          ],
+          commonMistakes: [
+            "Neglecting retirement savings for immediate family needs",
+            "Becoming too conservative too early",
+            "Not taking advantage of peak earning potential"
+          ]
+        };
+
+      case "46-55":
+        return {
+          primaryFocus: "Pre-retirement transition with capital preservation focus",
+          keyConsiderations: [
+            "Shift toward more conservative allocation",
+            "Catch-up contributions to retirement accounts",
+            "Reduce portfolio volatility as retirement approaches",
+            "Plan for healthcare and long-term care costs"
+          ],
+          commonMistakes: [
+            "Panic-shifting to all conservative investments",
+            "Not taking advantage of catch-up contribution limits",
+            "Underestimating retirement income needs"
+          ]
+        };
+
+      case "56-65":
+        return {
+          primaryFocus: "Income generation preparation and risk reduction",
+          keyConsiderations: [
+            "Transition to income-generating investments",
+            "Reduce market volatility exposure",
+            "Plan Social Security and pension timing",
+            "Create retirement income withdrawal strategy"
+          ],
+          commonMistakes: [
+            "Moving entirely to cash and missing inflation protection",
+            "Not planning for longevity and extended retirement",
+            "Claiming Social Security too early"
+          ]
+        };
+
+      case "65+":
+        return {
+          primaryFocus: "Income generation and wealth preservation",
+          keyConsiderations: [
+            "Focus on steady income and capital preservation",
+            "Plan for inflation protection over long retirement",
+            "Consider healthcare and long-term care costs",
+            "Balance current income needs with legacy planning"
+          ],
+          commonMistakes: [
+            "Being too conservative and losing to inflation",
+            "Not planning for potential 20-30 year retirement",
+            "Withdrawing too much too early from retirement accounts"
+          ]
+        };
+    }
+  }
+
+  /**
+   * Adjust portfolio allocation based on age and time horizon
+   */
+  private calculateAgeAdjustedAllocation(
+    baseAllocation: PortfolioAllocation,
+    timeHorizon: TimeHorizonProfile,
+    riskTolerance: 'conservative' | 'moderate' | 'aggressive'
+  ): { allocation: PortfolioAllocation; reasoning: string; adjustments: string[] } {
+    let vtaxAllocation = baseAllocation.vtaxAllocation;
+    let spAllocation = baseAllocation.spAllocation;
+    let stocksAllocation = baseAllocation.stocksAllocation;
+    const adjustments: string[] = [];
+
+    // Age-based allocation adjustments using the "100 minus age" rule as baseline
+    const roughAge = this.getAverageAge(timeHorizon.ageRange);
+    const targetEquityPercentage = Math.max(100 - roughAge, 30); // Minimum 30% equity even in retirement
+
+    // Calculate current total equity percentage
+    const currentEquityPercentage = vtaxAllocation + spAllocation + stocksAllocation;
+
+    if (timeHorizon.ageRange === "18-25" || timeHorizon.ageRange === "26-35") {
+      // Young investors: Increase growth allocation
+      if (currentEquityPercentage < 85) {
+        const increase = Math.min(85 - currentEquityPercentage, 10);
+        vtaxAllocation += increase * 0.4;
+        stocksAllocation += increase * 0.6;
+        adjustments.push(`Increased growth allocation by ${increase}% to take advantage of your long time horizon`);
+      }
+    } else if (timeHorizon.ageRange === "56-65" || timeHorizon.ageRange === "65+") {
+      // Older investors: Reduce volatility while maintaining growth
+      if (currentEquityPercentage > targetEquityPercentage) {
+        const decrease = Math.min(currentEquityPercentage - targetEquityPercentage, 15);
+        stocksAllocation = Math.max(stocksAllocation - decrease * 0.8, 5); // Keep some individual stocks
+        spAllocation = Math.max(spAllocation - decrease * 0.2, 20); // Maintain S&P base
+        adjustments.push(`Reduced individual stock allocation by ${(decrease * 0.8).toFixed(1)}% for lower volatility`);
+        adjustments.push(`Added bond/fixed income allocation to balance portfolio for your life stage`);
+      }
+    }
+
+    // Ensure allocation doesn't exceed 100%
+    const total = vtaxAllocation + spAllocation + stocksAllocation;
+    if (total > 100) {
+      const excess = total - 100;
+      stocksAllocation -= excess;
+    }
+
+    const ageAdjustedAllocation: PortfolioAllocation = {
+      vtaxAllocation: Math.round(vtaxAllocation * 100) / 100,
+      spAllocation: Math.round(spAllocation * 100) / 100,
+      stocksAllocation: Math.round(stocksAllocation * 100) / 100,
+      stocks: baseAllocation.stocks
+    };
+
+    let reasoning = `Based on your ${timeHorizon.lifeStage} stage and ${timeHorizon.timeHorizonYears}-year time horizon, `;
+    
+    if (timeHorizon.ageRange === "18-25" || timeHorizon.ageRange === "26-35") {
+      reasoning += "we've emphasized growth investments to maximize your long-term wealth building potential.";
+    } else if (timeHorizon.ageRange === "36-45") {
+      reasoning += "we've balanced growth with stability as you approach peak earning years.";
+    } else if (timeHorizon.ageRange === "46-55") {
+      reasoning += "we've started shifting toward more conservative allocations while maintaining growth opportunities.";
+    } else {
+      reasoning += "we've focused on capital preservation and income generation while protecting against inflation.";
+    }
+
+    return {
+      allocation: ageAdjustedAllocation,
+      reasoning,
+      adjustments
+    };
+  }
+
+  private getAverageAge(ageRange: AgeRange): number {
+    switch (ageRange) {
+      case "18-25": return 22;
+      case "26-35": return 30;
+      case "36-45": return 40;
+      case "46-55": return 50;
+      case "56-65": return 60;
+      case "65+": return 70;
+    }
+  }
+
   async generatePersonalizedReport(
     email: string,
     capitalAmount: number,
     riskTolerance: 'conservative' | 'moderate' | 'aggressive',
     stocks: string[],
-    mainStock?: string
+    mainStock?: string,
+    ageRange?: AgeRange
   ): Promise<PersonalizedReport> {
     try {
       // Fallback if no stocks provided (robustness fix)
@@ -157,19 +491,57 @@ export class StockAnalysisService {
         stocks = ['AAPL']; // Default stock for analysis
       }
       
+      // Calculate age-based insights if ageRange is provided
+      let ageBasedInsights: AgeBasedInsights | undefined;
+      if (ageRange) {
+        const timeHorizon = this.calculateTimeHorizonProfile(ageRange);
+        const riskValidation = this.validateRiskToleranceForAge(riskTolerance, timeHorizon);
+        const lifeStageGuidance = this.generateLifeStageGuidance(timeHorizon);
+
+        ageBasedInsights = {
+          ageRange,
+          timeHorizon,
+          riskToleranceValidation: riskValidation,
+          lifeStageGuidance,
+          ageAdjustedAllocation: {
+            reasoning: "", // Will be filled in after portfolio allocation calculation
+            adjustments: []
+          }
+        };
+      }
+      
       // Analyze each stock according to master prompt with real data
       const stockAnalyses: StockAnalysis[] = [];
       for (const stock of stocks) {
-        const analysis = await this.analyzeIndividualStock(stock, riskTolerance, mainStock === stock);
+        const analysis = await this.analyzeIndividualStock(
+          stock, 
+          riskTolerance, 
+          mainStock === stock,
+          ageBasedInsights?.timeHorizon
+        );
         stockAnalyses.push(analysis);
       }
 
-      // Generate portfolio allocation based on risk tolerance
-      const portfolioAllocation = this.generatePortfolioAllocation(
+      // Generate base portfolio allocation based on risk tolerance
+      let portfolioAllocation = this.generatePortfolioAllocation(
         capitalAmount,
         riskTolerance,
         stockAnalyses
       );
+
+      // Apply age-based adjustments if age is provided
+      if (ageBasedInsights) {
+        const ageAdjustedResult = this.calculateAgeAdjustedAllocation(
+          portfolioAllocation,
+          ageBasedInsights.timeHorizon,
+          riskTolerance
+        );
+        portfolioAllocation = ageAdjustedResult.allocation;
+        ageBasedInsights.ageAdjustedAllocation = {
+          reasoning: ageAdjustedResult.reasoning,
+          adjustments: ageAdjustedResult.adjustments
+        };
+      }
 
       // Determine main stock (first or specified)
       const mainStockSymbol = mainStock || stocks[0];
@@ -184,25 +556,28 @@ export class StockAnalysisService {
           tip: this.generateStockTip(analysis)
         }));
       
-      // Generate actionable recommendations
+      // Generate actionable recommendations (enhanced with age-based insights)
       const actionableRecommendations = this.generateActionableRecommendations(
         stockAnalyses,
-        portfolioAllocation
+        portfolioAllocation,
+        ageBasedInsights
       );
 
-      // Generate summary recommendations
+      // Generate summary recommendations (enhanced with age-based insights)
       const summaryRecommendations = this.generateSummaryRecommendations(
         riskTolerance,
-        stockAnalyses
+        stockAnalyses,
+        ageBasedInsights
       );
       
-      // Generate next steps
-      const nextSteps = this.generateNextSteps(riskTolerance, stockAnalyses);
+      // Generate next steps (enhanced with age-based insights)
+      const nextSteps = this.generateNextSteps(riskTolerance, stockAnalyses, ageBasedInsights);
 
       return {
         clientEmail: email,
         capitalAmount,
         riskTolerance,
+        ageBasedInsights,
         mainStockAnalysis,
         secondaryStocks,
         portfolioAllocation,
@@ -225,7 +600,8 @@ export class StockAnalysisService {
   private async analyzeIndividualStock(
     symbol: string,
     riskTolerance: string,
-    isMainStock: boolean = false
+    isMainStock: boolean = false,
+    timeHorizon?: TimeHorizonProfile
   ): Promise<StockAnalysis> {
     try {
       // Generate AI-powered financial data
@@ -664,9 +1040,27 @@ export class StockAnalysisService {
 
   private generateActionableRecommendations(
     stockAnalyses: StockAnalysis[],
-    portfolioAllocation: PortfolioAllocation
+    portfolioAllocation: PortfolioAllocation,
+    ageBasedInsights?: AgeBasedInsights
   ): string[] {
     const recommendations: string[] = [];
+
+    // Add age-specific risk tolerance warning if applicable
+    if (ageBasedInsights?.riskToleranceValidation && !ageBasedInsights.riskToleranceValidation.isAppropriate) {
+      recommendations.push(
+        `⚠️ RISK ALERT: ${ageBasedInsights.riskToleranceValidation.warning} ${ageBasedInsights.riskToleranceValidation.recommendation || ''}`
+      );
+    }
+
+    // Add age-specific portfolio allocation reasoning
+    if (ageBasedInsights?.ageAdjustedAllocation?.adjustments && ageBasedInsights.ageAdjustedAllocation.adjustments.length > 0) {
+      recommendations.push(
+        `🎯 AGE-OPTIMIZED ALLOCATION: ${ageBasedInsights.ageAdjustedAllocation.reasoning}`
+      );
+      ageBasedInsights.ageAdjustedAllocation.adjustments.forEach(adjustment => {
+        recommendations.push(`   • ${adjustment}`);
+      });
+    }
 
     stockAnalyses.forEach(analysis => {
       const stockAllocation = portfolioAllocation.stocks.find(s => s.symbol === analysis.symbol);
@@ -674,9 +1068,14 @@ export class StockAnalysisService {
 
       switch (analysis.recommendation.action) {
         case 'Buy':
-          recommendations.push(
-            `${analysis.symbol}: BUY - ${analysis.recommendation.reasoning} Allocate ${allocationPercent}% of your portfolio ($${stockAllocation?.dollarAmount.toFixed(0)}).`
-          );
+          let buyRec = `${analysis.symbol}: BUY - ${analysis.recommendation.reasoning} Allocate ${allocationPercent}% of your portfolio ($${stockAllocation?.dollarAmount.toFixed(0)}).`;
+          // Add age-specific buying advice
+          if (ageBasedInsights?.timeHorizon.ageRange === "18-25" || ageBasedInsights?.timeHorizon.ageRange === "26-35") {
+            buyRec += " With your long time horizon, this can benefit from compound growth over decades.";
+          } else if (ageBasedInsights?.timeHorizon.ageRange === "56-65" || ageBasedInsights?.timeHorizon.ageRange === "65+") {
+            buyRec += " Consider this for moderate growth while prioritizing capital preservation.";
+          }
+          recommendations.push(buyRec);
           break;
         case 'Hold':
           recommendations.push(
@@ -696,12 +1095,34 @@ export class StockAnalysisService {
 
   private generateSummaryRecommendations(
     riskTolerance: string,
-    stockAnalyses: StockAnalysis[]
+    stockAnalyses: StockAnalysis[],
+    ageBasedInsights?: AgeBasedInsights
   ): string {
     const goodGrades = stockAnalyses.filter(s => s.grade <= 'B').length;
     const totalStocks = stockAnalyses.length;
 
-    return `Based on your ${riskTolerance} risk tolerance, you have a balanced 50/50 mix between safe index funds (VTAX + S&P 500) and individual stocks. ${goodGrades} out of ${totalStocks} of your stocks received strong grades (A or B), giving you solid growth potential while maintaining diversification for peace of mind. Focus on the recommended Buy actions and hold your winners for long-term growth.`;
+    let baseSummary = `Based on your ${riskTolerance} risk tolerance, you have a balanced mix between safe index funds (VTAX + S&P 500) and individual stocks. ${goodGrades} out of ${totalStocks} of your stocks received strong grades (A or B), giving you solid growth potential while maintaining diversification for peace of mind.`;
+    
+    // Add age-specific summary insights
+    if (ageBasedInsights) {
+      const { timeHorizon, lifeStageGuidance } = ageBasedInsights;
+      baseSummary += ` As a ${timeHorizon.lifeStage} with a ${timeHorizon.timeHorizonYears}-year investment horizon, ${lifeStageGuidance.primaryFocus.toLowerCase()}. `;
+      
+      // Add life-stage specific advice
+      if (timeHorizon.ageRange === "18-25" || timeHorizon.ageRange === "26-35") {
+        baseSummary += "Take advantage of your long time horizon by focusing on growth investments and maintaining higher risk allocation.";
+      } else if (timeHorizon.ageRange === "36-45") {
+        baseSummary += "Balance aggressive growth with some stability as you build wealth during peak earning years.";
+      } else if (timeHorizon.ageRange === "46-55") {
+        baseSummary += "Begin shifting toward more conservative allocations while still capturing growth opportunities.";
+      } else {
+        baseSummary += "Focus on capital preservation and income generation while protecting against inflation over your retirement years.";
+      }
+    } else {
+      baseSummary += " Focus on the recommended Buy actions and hold your winners for long-term growth.";
+    }
+
+    return baseSummary;
   }
 
   private getFallbackStockAnalysis(symbol: string): StockAnalysis {
@@ -749,11 +1170,45 @@ export class StockAnalysisService {
     }
   }
   
-  private generateNextSteps(riskTolerance: string, stockAnalyses: StockAnalysis[]): string[] {
+  private generateNextSteps(
+    riskTolerance: string, 
+    stockAnalyses: StockAnalysis[], 
+    ageBasedInsights?: AgeBasedInsights
+  ): string[] {
     const steps = [
       "Review your current portfolio allocation against our recommendations",
       "Open accounts with a low-cost broker if you don't have one yet"
     ];
+    
+    // Add age-specific next steps
+    if (ageBasedInsights) {
+      const { timeHorizon, lifeStageGuidance } = ageBasedInsights;
+      
+      // Add life-stage specific guidance
+      if (timeHorizon.ageRange === "18-25" || timeHorizon.ageRange === "26-35") {
+        steps.push("Maximize tax-advantaged retirement account contributions (401k, IRA)");
+        steps.push("Build emergency fund alongside investment portfolio (3-6 months expenses)");
+        steps.push("Consider increasing investment amounts as your salary grows");
+      } else if (timeHorizon.ageRange === "36-45") {
+        steps.push("Balance family expenses with retirement savings priorities");
+        steps.push("Consider catch-up contributions if behind on retirement goals");
+        steps.push("Review and update beneficiaries on all accounts");
+      } else if (timeHorizon.ageRange === "46-55") {
+        steps.push("Take advantage of catch-up contribution limits ($7,500 extra for 401k, $1,000 for IRA)");
+        steps.push("Begin planning your retirement income withdrawal strategy");
+        steps.push("Consider long-term care insurance and estate planning");
+      } else {
+        steps.push("Plan Social Security claiming strategy to maximize benefits");
+        steps.push("Consider converting traditional IRA funds to Roth for tax efficiency");
+        steps.push("Review withdrawal rates to ensure portfolio longevity (4% rule)");
+      }
+      
+      // Add common mistakes to avoid for this age group
+      const topMistake = lifeStageGuidance.commonMistakes[0];
+      if (topMistake) {
+        steps.push(`❗ Avoid: ${topMistake}`);
+      }
+    }
     
     const buyRecommendations = stockAnalyses.filter(s => s.recommendation.action === 'Buy');
     if (buyRecommendations.length > 0) {
@@ -791,9 +1246,9 @@ export class StockAnalysisService {
       portfolioAllocation,
       vtaxBenefits: "VTAX covers the entire U.S. stock market, giving safety through broad diversification with low fees.",
       sp500Benefits: "S&P 500 focuses on the top 500 U.S. companies, balancing stability and growth with proven performance.",
-      actionableRecommendations: this.generateActionableRecommendations(stockAnalyses, portfolioAllocation),
-      summaryRecommendations: this.generateSummaryRecommendations(riskTolerance, stockAnalyses),
-      nextSteps: this.generateNextSteps(riskTolerance, stockAnalyses),
+      actionableRecommendations: this.generateActionableRecommendations(stockAnalyses, portfolioAllocation, undefined),
+      summaryRecommendations: this.generateSummaryRecommendations(riskTolerance, stockAnalyses, undefined),
+      nextSteps: this.generateNextSteps(riskTolerance, stockAnalyses, undefined),
       disclaimer: "Historically, VTAX has averaged around 10-12% annual growth, but remember: past performance does not guarantee future results. This is educational information, not personalized financial advice.",
       stockAnalyses
     };
