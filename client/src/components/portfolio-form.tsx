@@ -171,6 +171,7 @@ export default function PortfolioForm() {
   const [reportData, setReportData] = useState(null);
   const [reportId, setReportId] = useState("");
   const [emailSent, setEmailSent] = useState(false);
+  const [loadingStage, setLoadingStage] = useState<"analyzing" | "generating">("analyzing");
   const { toast } = useToast();
   
   const form = useForm<FormData>({
@@ -213,6 +214,14 @@ export default function PortfolioForm() {
 
   const submitMutation = useMutation({
     mutationFn: async (data: FormData) => {
+      // Reset loading stage to analyzing when starting
+      setLoadingStage("analyzing");
+      
+      // After 3 seconds, switch to generating stage
+      setTimeout(() => {
+        setLoadingStage("generating");
+      }, 3000);
+      
       const response = await apiRequest("POST", "/api/submit-portfolio", data);
       return response.json();
     },
@@ -236,6 +245,8 @@ export default function PortfolioForm() {
       }, 500);
     },
     onError: (error) => {
+      // Reset loading stage on error
+      setLoadingStage("analyzing");
       toast({
         title: "Report Generation Failed",
         description: error instanceof Error ? error.message : "Unable to generate your report. Please try again.",
@@ -271,48 +282,129 @@ export default function PortfolioForm() {
 
   // Show loading animation while submitting
   if (submitMutation.isPending) {
-    return (
-      <section className="py-16 bg-muted/20" id="loading-section">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <Card className="p-8">
-            <CardContent className="space-y-6">
-              <div className="flex justify-center">
-                <div className="relative">
-                  <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center">
-                    <Loader2 className="w-10 h-10 text-primary animate-spin" />
+    if (loadingStage === "analyzing") {
+      return (
+        <section className="py-16 bg-muted/20" id="loading-section">
+          <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <Card className="p-8">
+              <CardContent className="space-y-6">
+                <div className="flex justify-center">
+                  <div className="relative">
+                    <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center">
+                      <Loader2 className="w-10 h-10 text-primary animate-spin" />
+                    </div>
+                    <div className="absolute -inset-2 rounded-full border-2 border-primary/20 animate-pulse"></div>
                   </div>
-                  <div className="absolute -inset-2 rounded-full border-2 border-primary/20 animate-pulse"></div>
                 </div>
-              </div>
-              
-              <div className="space-y-2">
-                <h3 className="text-2xl font-bold text-foreground">Analyzing Your Portfolio</h3>
-                <p className="text-muted-foreground">Our AI is examining market data and generating your personalized report...</p>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
-                  <TrendingUp className="w-5 h-5 text-green-500 animate-bounce" />
-                  <span className="text-sm">Running technical analysis on your stocks</span>
+                
+                <div className="space-y-2">
+                  <h3 className="text-2xl font-bold text-foreground">Analyzing Your Portfolio</h3>
+                  <p className="text-muted-foreground">Our AI is examining market data and crunching the numbers...</p>
                 </div>
-                <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
-                  <DollarSign className="w-5 h-5 text-blue-500 animate-pulse" />
-                  <span className="text-sm">Calculating optimal portfolio allocation for your risk level</span>
+                
+                <div className="space-y-4">
+                  <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
+                    <TrendingUp className="w-5 h-5 text-green-500 animate-bounce" />
+                    <span className="text-sm">Running technical analysis on your stocks</span>
+                  </div>
+                  <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
+                    <DollarSign className="w-5 h-5 text-blue-500 animate-pulse" />
+                    <span className="text-sm">Calculating optimal portfolio allocation</span>
+                  </div>
+                  <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
+                    <ChartLine className="w-5 h-5 text-purple-500 animate-bounce delay-100" />
+                    <span className="text-sm">Evaluating market conditions</span>
+                  </div>
                 </div>
-                <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
-                  <ChartLine className="w-5 h-5 text-purple-500 animate-bounce delay-100" />
-                  <span className="text-sm">Generating personalized investment recommendations</span>
+                
+                <div className="text-xs text-muted-foreground">
+                  ⏱️ Analysis in progress...
                 </div>
-              </div>
-              
-              <div className="text-xs text-muted-foreground">
-                ⏱️ This usually takes 30-60 seconds
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-    );
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+      );
+    } else {
+      // Generating stage - sleeker animation
+      return (
+        <section className="py-16 bg-gradient-to-br from-blue-50 to-indigo-100" id="generating-section">
+          <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <Card className="p-10 shadow-2xl border-0 bg-white/80 backdrop-blur-sm">
+              <CardContent className="space-y-8">
+                <div className="flex justify-center">
+                  <div className="relative">
+                    {/* Sleek multi-ring animation */}
+                    <div className="w-24 h-24 relative">
+                      <div className="absolute inset-0 rounded-full border-4 border-gradient-to-r from-blue-400 to-purple-600 animate-spin"></div>
+                      <div className="absolute inset-2 rounded-full border-4 border-gradient-to-r from-green-400 to-blue-500 animate-spin animation-delay-150" style={{animationDirection: 'reverse'}}></div>
+                      <div className="absolute inset-4 rounded-full border-4 border-gradient-to-r from-purple-400 to-pink-500 animate-spin animation-delay-300"></div>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full animate-pulse"></div>
+                      </div>
+                    </div>
+                    {/* Floating particles */}
+                    <div className="absolute -top-2 -left-2 w-2 h-2 bg-blue-400 rounded-full animate-bounce animation-delay-100"></div>
+                    <div className="absolute -top-1 -right-3 w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce animation-delay-200"></div>
+                    <div className="absolute -bottom-2 -left-3 w-1 h-1 bg-green-400 rounded-full animate-bounce animation-delay-300"></div>
+                    <div className="absolute -bottom-1 -right-2 w-1.5 h-1.5 bg-pink-400 rounded-full animate-bounce animation-delay-400"></div>
+                  </div>
+                </div>
+                
+                <div className="space-y-3">
+                  <h3 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                    Generating Your Personalized Report
+                  </h3>
+                  <p className="text-lg text-gray-600">
+                    Crafting your custom investment strategy with AI precision...
+                  </p>
+                </div>
+                
+                <div className="space-y-4">
+                  <div className="flex items-center space-x-4 text-left bg-gradient-to-r from-blue-50 to-purple-50 p-4 rounded-xl border border-blue-200">
+                    <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center">
+                      <span className="text-white font-bold text-sm">✨</span>
+                    </div>
+                    <div>
+                      <div className="font-semibold text-gray-800">Creating your stock grades</div>
+                      <div className="text-sm text-gray-600">A-F ratings for clear decision making</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-4 text-left bg-gradient-to-r from-green-50 to-blue-50 p-4 rounded-xl border border-green-200">
+                    <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center">
+                      <span className="text-white font-bold text-sm">💰</span>
+                    </div>
+                    <div>
+                      <div className="font-semibold text-gray-800">Building your allocation plan</div>
+                      <div className="text-sm text-gray-600">Exact dollar amounts for each investment</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-4 text-left bg-gradient-to-r from-purple-50 to-pink-50 p-4 rounded-xl border border-purple-200">
+                    <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
+                      <span className="text-white font-bold text-sm">🎯</span>
+                    </div>
+                    <div>
+                      <div className="font-semibold text-gray-800">Personalizing for your profile</div>
+                      <div className="text-sm text-gray-600">Tailored to your age and risk tolerance</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-gradient-to-r from-yellow-50 to-orange-50 p-4 rounded-xl border border-yellow-200">
+                  <div className="flex items-center justify-center space-x-2 text-yellow-800">
+                    <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
+                    <span className="font-medium">Almost ready... finalizing your report</span>
+                    <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse animation-delay-300"></div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+      );
+    }
   }
 
   // Show results if report is ready
