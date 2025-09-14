@@ -581,8 +581,8 @@ export class StockAnalysisService {
         mainStockAnalysis,
         secondaryStocks,
         portfolioAllocation,
-        vtaxBenefits: "VTAX covers the entire U.S. stock market, giving safety through broad diversification with low fees.",
-        sp500Benefits: "S&P 500 focuses on the top 500 U.S. companies, balancing stability and growth with proven long-term performance.",
+        vtaxBenefits: this.generateVTAXExplanation(portfolioAllocation, riskTolerance),
+        sp500Benefits: this.generateSP500Explanation(portfolioAllocation, riskTolerance),
         actionableRecommendations,
         summaryRecommendations,
         nextSteps,
@@ -1038,12 +1038,48 @@ export class StockAnalysisService {
     };
   }
 
+  private generateVTAXExplanation(portfolioAllocation: PortfolioAllocation, riskTolerance: string): string {
+    const baseExplanation = "VTAX (Vanguard Total Stock Market ETF) is your portfolio's foundation, covering the entire U.S. stock market with over 3,500 companies for broad diversification and low fees.";
+    
+    if (portfolioAllocation.vtaxAllocation > 50) {
+      return `${baseExplanation} Your allocation is ${portfolioAllocation.vtaxAllocation.toFixed(1)}% because unused individual stock allocation automatically goes to VTAX for safety. This ensures your money stays invested in a diversified, low-cost foundation rather than sitting in cash.`;
+    }
+    
+    return `${baseExplanation} Your ${riskTolerance} approach allocates ${portfolioAllocation.vtaxAllocation.toFixed(1)}% here as a stable foundation that reduces portfolio volatility while maintaining growth potential.`;
+  }
+
+  private generateSP500Explanation(portfolioAllocation: PortfolioAllocation, riskTolerance: string): string {
+    if (portfolioAllocation.spAllocation === 0) {
+      return "S&P 500 allocation is 0% for aggressive investors to maximize growth potential through individual stock selection and dividend strategies.";
+    }
+    
+    const baseExplanation = "S&P 500 focuses on the top 500 U.S. companies, providing stable growth with proven long-term performance.";
+    
+    return `${baseExplanation} Your ${riskTolerance} strategy allocates ${portfolioAllocation.spAllocation.toFixed(1)}% here for ${
+      riskTolerance === 'conservative' ? 'reliable growth with lower volatility' : 'balanced exposure to large-cap stability'
+    }.`;
+  }
+
   private generateActionableRecommendations(
     stockAnalyses: StockAnalysis[],
     portfolioAllocation: PortfolioAllocation,
     ageBasedInsights?: AgeBasedInsights
   ): string[] {
     const recommendations: string[] = [];
+
+    // Add allocation strategy explanation first
+    const totalStockAllocation = portfolioAllocation.stocks.reduce((sum, stock) => sum + stock.percentage, 0);
+    
+    recommendations.push(`🏗️ PORTFOLIO STRATEGY: Your allocation follows a proven 3-layer approach:`);
+    recommendations.push(`   • ${portfolioAllocation.vtaxAllocation.toFixed(1)}% VTAX - Foundation layer covering entire US market for stability`);
+    if (portfolioAllocation.spAllocation > 0) {
+      recommendations.push(`   • ${portfolioAllocation.spAllocation.toFixed(1)}% S&P 500 - Core growth from America's top companies`);
+    }
+    recommendations.push(`   • ${totalStockAllocation.toFixed(1)}% Individual Stocks - Growth opportunities with max 10% per stock for safety`);
+    
+    if (portfolioAllocation.vtaxAllocation > 50) {
+      recommendations.push(`   📋 Smart Safety: ${(portfolioAllocation.vtaxAllocation - 50).toFixed(1)}% extra went to VTAX because we limit individual stocks to 10% each - keeping you diversified instead of over-concentrated.`);
+    }
 
     // Add age-specific risk tolerance warning if applicable
     if (ageBasedInsights?.riskToleranceValidation && !ageBasedInsights.riskToleranceValidation.isAppropriate) {
