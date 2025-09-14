@@ -283,45 +283,106 @@ export default function PortfolioForm() {
     setProgress(0);
   };
 
-  // Show loading animation while submitting
+  // Show professional loading animation while submitting
   if (submitMutation.isPending) {
     if (loadingStage === "analyzing") {
       return (
-        <section className="py-16 bg-muted/20" id="loading-section">
-          <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <Card className="p-8">
-              <CardContent className="space-y-6">
-                <div className="flex justify-center">
-                  <div className="relative">
-                    <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center">
-                      <Loader2 className="w-10 h-10 text-primary animate-spin" />
+        <section className="py-16 bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-900 dark:to-blue-950 min-h-screen flex items-center" id="loading-section">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+            <Card className="border-0 shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl">
+              <CardContent className="p-10 lg:p-12">
+                {/* Header with Progress */}
+                <div className="text-center mb-10">
+                  <div className="flex justify-center mb-6">
+                    <div className="relative">
+                      {/* Main spinning circle */}
+                      <div className="w-24 h-24 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center shadow-lg">
+                        <div className="w-16 h-16 bg-white dark:bg-slate-900 rounded-full flex items-center justify-center">
+                          <TrendingUp className="w-8 h-8 text-blue-600 animate-pulse" />
+                        </div>
+                      </div>
+                      {/* Rotating outer ring */}
+                      <div className="absolute -inset-3 rounded-full border-4 border-t-blue-500 border-r-transparent border-b-blue-300 border-l-transparent animate-spin"></div>
+                      {/* Pulsing outer glow */}
+                      <div className="absolute -inset-6 rounded-full bg-gradient-to-r from-blue-400/20 to-indigo-400/20 animate-ping"></div>
                     </div>
-                    <div className="absolute -inset-2 rounded-full border-2 border-primary/20 animate-pulse"></div>
+                  </div>
+                  
+                  <h3 className="text-3xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 dark:from-white dark:to-slate-300 bg-clip-text text-transparent mb-3">
+                    AI Portfolio Analysis in Progress
+                  </h3>
+                  <p className="text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+                    Our advanced algorithms are processing real-time market data and analyzing your investment profile
+                  </p>
+                  
+                  {/* Progress Bar */}
+                  <div className="mt-6 max-w-md mx-auto">
+                    <div className="flex justify-between text-sm text-slate-600 dark:text-slate-400 mb-2">
+                      <span>Analysis Progress</span>
+                      <span>Step 1 of 2</span>
+                    </div>
+                    <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full animate-pulse" style={{ width: '45%' }}></div>
+                    </div>
                   </div>
                 </div>
                 
-                <div className="space-y-2">
-                  <h3 className="text-2xl font-bold text-foreground">Analyzing Your Portfolio</h3>
-                  <p className="text-muted-foreground">Our AI is examining market data and running technical analysis...</p>
+                {/* Analysis Steps */}
+                <div className="grid gap-4 max-w-3xl mx-auto">
+                  <div className="group relative overflow-hidden rounded-xl border border-green-200 dark:border-green-800 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 p-4 shadow-md hover:shadow-lg transition-all duration-300">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex-shrink-0">
+                        <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
+                          <TrendingUp className="w-6 h-6 text-white animate-bounce" />
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-green-800 dark:text-green-200 mb-1">Technical Analysis Engine</h4>
+                        <p className="text-sm text-green-700 dark:text-green-300">Analyzing price patterns, volume trends, and market momentum for each stock</p>
+                      </div>
+                      <div className="absolute top-0 right-0 w-16 h-16 bg-green-400/10 rounded-full animate-ping"></div>
+                    </div>
+                  </div>
+                  
+                  <div className="group relative overflow-hidden rounded-xl border border-blue-200 dark:border-blue-800 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950 dark:to-indigo-950 p-4 shadow-md hover:shadow-lg transition-all duration-300 animate-pulse">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex-shrink-0">
+                        <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center shadow-lg">
+                          <DollarSign className="w-6 h-6 text-white animate-pulse" />
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-1">Portfolio Optimization</h4>
+                        <p className="text-sm text-blue-700 dark:text-blue-300">Calculating optimal allocation based on your risk tolerance and investment goals</p>
+                      </div>
+                      <div className="absolute top-0 right-0 w-16 h-16 bg-blue-400/10 rounded-full animate-ping delay-75"></div>
+                    </div>
+                  </div>
+                  
+                  <div className="group relative overflow-hidden rounded-xl border border-purple-200 dark:border-purple-800 bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950 dark:to-violet-950 p-4 shadow-md hover:shadow-lg transition-all duration-300">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex-shrink-0">
+                        <div className="w-12 h-12 bg-purple-500 rounded-full flex items-center justify-center shadow-lg">
+                          <ChartLine className="w-6 h-6 text-white animate-bounce delay-150" />
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-purple-800 dark:text-purple-200 mb-1">Market Intelligence</h4>
+                        <p className="text-sm text-purple-700 dark:text-purple-300">Evaluating sector trends, economic indicators, and fundamental analysis</p>
+                      </div>
+                      <div className="absolute top-0 right-0 w-16 h-16 bg-purple-400/10 rounded-full animate-ping delay-150"></div>
+                    </div>
+                  </div>
                 </div>
                 
-                <div className="space-y-4">
-                  <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
-                    <TrendingUp className="w-5 h-5 text-green-500 animate-bounce" />
-                    <span className="text-sm">Running technical analysis on your stocks</span>
+                {/* Time Estimate */}
+                <div className="text-center mt-8 pt-6 border-t border-slate-200 dark:border-slate-700">
+                  <div className="flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce"></div>
+                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce delay-75"></div>
+                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce delay-150"></div>
+                    <span className="ml-3 text-sm font-medium">Estimated completion: 30-60 seconds</span>
                   </div>
-                  <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
-                    <DollarSign className="w-5 h-5 text-blue-500 animate-pulse" />
-                    <span className="text-sm">Calculating optimal portfolio allocation for your risk level</span>
-                  </div>
-                  <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
-                    <ChartLine className="w-5 h-5 text-purple-500 animate-bounce delay-100" />
-                    <span className="text-sm">Evaluating market trends and fundamentals</span>
-                  </div>
-                </div>
-                
-                <div className="text-xs text-muted-foreground">
-                  ⏱️ This usually takes 30-60 seconds
                 </div>
               </CardContent>
             </Card>
@@ -329,43 +390,104 @@ export default function PortfolioForm() {
         </section>
       );
     } else {
-      // Generating stage - same clean style
+      // Professional generating stage
       return (
-        <section className="py-16 bg-muted/20" id="loading-section">
-          <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <Card className="p-8">
-              <CardContent className="space-y-6">
-                <div className="flex justify-center">
-                  <div className="relative">
-                    <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center">
-                      <Loader2 className="w-10 h-10 text-primary animate-spin" />
+        <section className="py-16 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-950 dark:to-purple-950 min-h-screen flex items-center" id="loading-section">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+            <Card className="border-0 shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl">
+              <CardContent className="p-10 lg:p-12">
+                {/* Header with Progress */}
+                <div className="text-center mb-10">
+                  <div className="flex justify-center mb-6">
+                    <div className="relative">
+                      {/* Main spinning circle */}
+                      <div className="w-24 h-24 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg">
+                        <div className="w-16 h-16 bg-white dark:bg-slate-900 rounded-full flex items-center justify-center">
+                          <FileText className="w-8 h-8 text-indigo-600 animate-pulse" />
+                        </div>
+                      </div>
+                      {/* Rotating outer ring */}
+                      <div className="absolute -inset-3 rounded-full border-4 border-t-indigo-500 border-r-transparent border-b-purple-300 border-l-transparent animate-spin"></div>
+                      {/* Pulsing outer glow */}
+                      <div className="absolute -inset-6 rounded-full bg-gradient-to-r from-indigo-400/20 to-purple-400/20 animate-ping"></div>
                     </div>
-                    <div className="absolute -inset-2 rounded-full border-2 border-primary/20 animate-pulse"></div>
+                  </div>
+                  
+                  <h3 className="text-3xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 dark:from-white dark:to-slate-300 bg-clip-text text-transparent mb-3">
+                    Generating Your Investment Report
+                  </h3>
+                  <p className="text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+                    Creating your personalized investment strategy with actionable recommendations
+                  </p>
+                  
+                  {/* Progress Bar */}
+                  <div className="mt-6 max-w-md mx-auto">
+                    <div className="flex justify-between text-sm text-slate-600 dark:text-slate-400 mb-2">
+                      <span>Report Generation</span>
+                      <span>Step 2 of 2</span>
+                    </div>
+                    <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full animate-pulse" style={{ width: '85%' }}></div>
+                    </div>
                   </div>
                 </div>
                 
-                <div className="space-y-2">
-                  <h3 className="text-2xl font-bold text-foreground">Generating Your Report</h3>
-                  <p className="text-muted-foreground">Compiling your personalized investment recommendations...</p>
+                {/* Report Generation Steps */}
+                <div className="grid gap-4 max-w-3xl mx-auto">
+                  <div className="group relative overflow-hidden rounded-xl border border-green-200 dark:border-green-800 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 p-4 shadow-md hover:shadow-lg transition-all duration-300">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex-shrink-0">
+                        <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
+                          <FileText className="w-6 h-6 text-white animate-bounce" />
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-green-800 dark:text-green-200 mb-1">Investment Strategy Creation</h4>
+                        <p className="text-sm text-green-700 dark:text-green-300">Crafting your personalized investment roadmap with clear action items</p>
+                      </div>
+                      <div className="absolute top-0 right-0 w-16 h-16 bg-green-400/10 rounded-full animate-ping"></div>
+                    </div>
+                  </div>
+                  
+                  <div className="group relative overflow-hidden rounded-xl border border-blue-200 dark:border-blue-800 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950 dark:to-indigo-950 p-4 shadow-md hover:shadow-lg transition-all duration-300 animate-pulse">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex-shrink-0">
+                        <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center shadow-lg">
+                          <Target className="w-6 h-6 text-white animate-pulse" />
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-1">Risk Profile Customization</h4>
+                        <p className="text-sm text-blue-700 dark:text-blue-300">Tailoring recommendations to match your comfort level and timeline</p>
+                      </div>
+                      <div className="absolute top-0 right-0 w-16 h-16 bg-blue-400/10 rounded-full animate-ping delay-75"></div>
+                    </div>
+                  </div>
+                  
+                  <div className="group relative overflow-hidden rounded-xl border border-purple-200 dark:border-purple-800 bg-gradient-to-r from-purple-50 to-violet-50 dark:from-purple-950 dark:to-violet-950 p-4 shadow-md hover:shadow-lg transition-all duration-300">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex-shrink-0">
+                        <div className="w-12 h-12 bg-purple-500 rounded-full flex items-center justify-center shadow-lg">
+                          <PieChart className="w-6 h-6 text-white animate-bounce delay-150" />
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-purple-800 dark:text-purple-200 mb-1">Portfolio Allocation Finalization</h4>
+                        <p className="text-sm text-purple-700 dark:text-purple-300">Completing your optimized asset allocation breakdown and dollar amounts</p>
+                      </div>
+                      <div className="absolute top-0 right-0 w-16 h-16 bg-purple-400/10 rounded-full animate-ping delay-150"></div>
+                    </div>
+                  </div>
                 </div>
                 
-                <div className="space-y-4">
-                  <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
-                    <FileText className="w-5 h-5 text-green-500 animate-bounce" />
-                    <span className="text-sm">Creating your personalized investment strategy</span>
+                {/* Time Estimate */}
+                <div className="text-center mt-8 pt-6 border-t border-slate-200 dark:border-slate-700">
+                  <div className="flex items-center justify-center space-x-2 text-slate-600 dark:text-slate-400">
+                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce"></div>
+                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce delay-75"></div>
+                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-bounce delay-150"></div>
+                    <span className="ml-3 text-sm font-medium">Almost complete... finalizing your report</span>
                   </div>
-                  <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
-                    <Target className="w-5 h-5 text-blue-500 animate-pulse" />
-                    <span className="text-sm">Tailoring recommendations to your risk profile</span>
-                  </div>
-                  <div className="flex items-center space-x-3 text-left bg-muted/50 p-3 rounded-lg">
-                    <PieChart className="w-5 h-5 text-purple-500 animate-bounce delay-100" />
-                    <span className="text-sm">Finalizing your portfolio allocation breakdown</span>
-                  </div>
-                </div>
-                
-                <div className="text-xs text-muted-foreground">
-                  📊 Almost ready... putting the finishing touches on your report
                 </div>
               </CardContent>
             </Card>
