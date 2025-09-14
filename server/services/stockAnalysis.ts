@@ -846,21 +846,31 @@ export class StockAnalysisService {
         Risk Tolerance: ${riskTolerance}
         Main Stock Focus: ${isMainStock ? 'Yes - This is their primary stock interest' : 'No - This is a secondary analysis'}
         
-        **TRANSFORMATION INSTRUCTIONS:**
+        **TRANSFORMATION INSTRUCTIONS - USE SIMPLE REAL-WORLD EXAMPLES:**
         
-        1. **Technical Analysis**: Transform the raw technical scores into a compelling 2-3 sentence story that explains what the RSI, MACD, and moving averages mean for a beginner investor. ${realData ? 'Reference the actual numbers provided.' : 'Keep general but informative.'}
+        1. **Technical Analysis**: Use everyday analogies and simple examples:
+        - RSI: "Think of this like a car's speedometer - over 70 means the stock is 'speeding' (might slow down), under 30 means it's 'going too slow' (might speed up)"  
+        - MACD: "Like checking if a car is accelerating or braking - positive means gaining momentum, negative means slowing down"
+        - Moving averages: "Like comparing this month's grocery bill to your 3-month average - above means more expensive lately, below means cheaper"
+        ${realData ? 'Reference the actual numbers provided with these simple comparisons.' : 'Keep general but use these relatable examples.'}
         
-        2. **Fundamentals**: Convert the fundamental scores into 6th-grade language that explains the company's financial health, growth potential, and what the metrics mean for their investment. ${realData ? 'Use the specific P/E, revenue, and profitability figures.' : 'Provide general guidance.'}
+        2. **Fundamentals**: Use simple comparisons anyone can understand:
+        - P/E Ratio: "Like comparing house prices - if similar houses cost $200k but this one costs $400k, you're paying 2x more. A P/E of 20 means you're paying $20 for every $1 of annual earnings"
+        - Revenue: "Think of this as the company's total sales - like a restaurant's total money from all customers in a year"  
+        - Profit margins: "If you buy something for $80 and sell it for $100, your profit margin is 20% - higher is better"
+        ${realData ? 'Use the specific numbers and relate them to these everyday examples.' : 'Provide general guidance with relatable comparisons.'}
         
-        3. **Market Trends**: Create an engaging explanation of current market conditions, sector performance, and external factors affecting this stock.
+        3. **Market Trends**: Connect to daily life experiences:
+        - "Like how gas prices affect everyone differently - truck drivers feel it more than bike riders"
+        - "Similar to how a snowstorm affects ski resorts positively but airlines negatively"
+        - Reference things like shopping habits, job market, housing costs that people see daily
         
-        4. **Economic Outlook**: Create a beginner-friendly but evidence-based explanation that:
-        - References specific economic data provided (Fed rate, inflation, GDP, etc.)
-        - Explains in 6th-grade language how each factor affects this stock
-        - Shows transparent reasoning: "Because Fed rates are X%, this means Y for your investment"
-        - Cites verifiable evidence sources provided
-        - Connects economic factors to the client's investment returns with clear examples
-        - Uses phrases like "According to Federal Reserve data" and "Current economic indicators show"
+        4. **Economic Outlook**: Use cause-and-effect examples people experience:
+        - Fed rates: "When the Fed raises rates, it's like your credit card interest going up - people spend less, companies make less money"
+        - Inflation: "Like when your favorite coffee goes from $3 to $4 - everything costs more, so people buy less"
+        - GDP growth: "Think of it like your city growing - more jobs, more spending, more business for companies"
+        - Unemployment: "When more people have jobs, they spend more money at stores and restaurants"
+        Connect each economic factor to specific examples: "Because coffee costs more (inflation), people might skip Starbucks and hurt their profits"
         
         **PERSONALIZATION REQUIREMENTS:**
         - Match the tone to the client's risk tolerance (conservative = cautious, aggressive = opportunity-focused)
