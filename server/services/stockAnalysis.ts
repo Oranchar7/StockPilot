@@ -1052,22 +1052,52 @@ export class StockAnalysisService {
         break;
     }
 
-    // Distribute stock allocation among analyzed stocks (max 10% each)
+    // Filter out stocks with "Avoid" recommendations before allocation
+    const buyableStocks = stockAnalyses.filter(analysis => 
+      analysis.recommendation?.action !== 'Avoid'
+    );
+    
+    console.log(`📊 Portfolio allocation: ${buyableStocks.length} out of ${stockAnalyses.length} stocks passed screening`);
+    
+    // Distribute stock allocation among buyable stocks only (max 10% each)
     const maxStockAllocation = 10;
-    const stocks = stockAnalyses.map(analysis => ({
-      symbol: analysis.symbol,
-      percentage: Math.min(stocksAllocation / stockAnalyses.length, maxStockAllocation),
-      dollarAmount: (Math.min(stocksAllocation / stockAnalyses.length, maxStockAllocation) / 100) * capitalAmount
-    }));
+    const stocks = stockAnalyses.map(analysis => {
+      // Only allocate to non-Avoid recommendations
+      if (analysis.recommendation?.action === 'Avoid') {
+        console.log(`❌ Excluding ${analysis.symbol} from portfolio (Avoid recommendation)`);
+        return {
+          symbol: analysis.symbol,
+          percentage: 0,
+          dollarAmount: 0
+        };
+      }
+      
+      // Calculate allocation for buyable stocks
+      const allocationPerStock = buyableStocks.length > 0 
+        ? Math.min(stocksAllocation / buyableStocks.length, maxStockAllocation)
+        : 0;
+      
+      console.log(`✅ Including ${analysis.symbol} in portfolio: ${allocationPerStock}%`);
+      return {
+        symbol: analysis.symbol,
+        percentage: allocationPerStock,
+        dollarAmount: (allocationPerStock / 100) * capitalAmount
+      };
+    });
 
-    // Any unused stock allocation goes back to VTAX
-    const unusedAllocation = stocksAllocation - stocks.reduce((sum, stock) => sum + stock.percentage, 0);
+    // Any unused stock allocation (from avoided stocks or rounding) goes back to VTAX
+    const actualStockAllocation = stocks.reduce((sum, stock) => sum + stock.percentage, 0);
+    const unusedAllocation = stocksAllocation - actualStockAllocation;
     vtaxAllocation += unusedAllocation;
+    
+    if (unusedAllocation > 0) {
+      console.log(`🔄 Redirecting ${unusedAllocation.toFixed(1)}% unused stock allocation to VTAX (safer option)`);
+    }
 
     return {
       vtaxAllocation,
       spAllocation,
-      stocksAllocation: stocks.reduce((sum, stock) => sum + stock.percentage, 0),
+      stocksAllocation: actualStockAllocation, // Use actual allocation after filtering avoided stocks
       stocks
     };
   }
