@@ -36,43 +36,96 @@ export default function Home() {
       {/* Hero Section */}
       <section className="bg-gradient-to-br from-primary to-blue-600 text-primary-foreground py-12 lg:py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          {/* Problem Recognition Hook */}
+          <div className="mb-6">
+            <p className="text-lg lg:text-xl text-blue-100 mb-2 font-medium">
+              You already know you need better investment guidance...
+            </p>
+            <p className="text-base lg:text-lg text-blue-200 mb-4">
+              But here's what makes this different from everything else you've seen:
+            </p>
+          </div>
+
           <h2 className="text-3xl lg:text-5xl font-bold mb-6 leading-tight">
-            Finally... A Stock Report That Actually<br />
-            <span className="text-blue-200">Makes Sense to Real People</span>
+            Finally... <span className="text-yellow-300">Professional Analysis</span><br />
+            That <span className="text-blue-200">Actually Makes Sense</span>
           </h2>
-          <p className="text-lg lg:text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
-            Stop guessing with your investments. Get a personalized portfolio analysis that breaks down complex financial jargon into simple English – so you can make confident decisions with your money.
-          </p>
           
-          {/* Primary CTA */}
-          <div className="flex justify-center mb-8">
-            <button 
-              onClick={() => document.getElementById('form-section')?.scrollIntoView({ behavior: 'smooth' })}
-              className="bg-white text-primary px-8 py-4 rounded-lg text-lg font-bold hover:bg-blue-50 transition-colors shadow-lg"
-              data-testid="button-get-report"
-            >
-              Get My Report Now
-            </button>
+          {/* Unique Differentiators */}
+          <div className="bg-blue-900/40 border border-blue-400/30 rounded-lg p-6 mb-8 max-w-3xl mx-auto">
+            <p className="text-lg lg:text-xl text-blue-100 mb-4">
+              <strong>Here's what sets us apart:</strong>
+            </p>
+            <div className="space-y-3 text-left text-base lg:text-lg text-blue-200">
+              <div className="flex items-start space-x-3">
+                <Check className="h-5 w-5 text-green-300 mt-0.5 flex-shrink-0" />
+                <span>No confusing charts or 50-page reports. Just simple A-F grades and clear next steps.</span>
+              </div>
+              <div className="flex items-start space-x-3">
+                <Check className="h-5 w-5 text-green-300 mt-0.5 flex-shrink-0" />
+                <span>Tells you <em>exactly</em> how much money to put where - down to the dollar amount.</span>
+              </div>
+              <div className="flex items-start space-x-3">
+                <Check className="h-5 w-5 text-green-300 mt-0.5 flex-shrink-0" />
+                <span>Analyzes YOUR specific situation, age, and risk tolerance - not generic advice.</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Proof Element */}
+          <div className="bg-green-900/30 border border-green-400/40 rounded-lg p-4 mb-8 max-w-3xl mx-auto">
+            <p className="text-lg lg:text-xl text-green-100 mb-2">
+              <strong>The bottom line:</strong>
+            </p>
+            <p className="text-base lg:text-lg text-green-200">
+              This gives you the <em>same quality analysis</em> that financial advisors charge $2,000+ for... 
+              but written so clearly that your teenager could understand it.
+            </p>
           </div>
           
-          <div className="flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-6 text-sm mb-8">
-            <div className="flex items-center space-x-2">
-              <Check className="h-4 w-4 text-green-300" />
-              <span>Technical Analysis</span>
+          {/* Specific Benefits with Social Proof */}
+          <div className="mb-8">
+            <p className="text-blue-100 text-lg mb-4">Here's what you get in 2 minutes:</p>
+            <div className="flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-8 text-sm">
+              <div className="flex items-center space-x-2">
+                <Check className="h-4 w-4 text-green-300" />
+                <span className="text-blue-100">Letter grades for each stock (A-F)</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Check className="h-4 w-4 text-green-300" />
+                <span className="text-blue-100">Exact dollar allocation plan</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Check className="h-4 w-4 text-green-300" />
+                <span className="text-blue-100">Age-based recommendations</span>
+              </div>
             </div>
-            <div className="flex items-center space-x-2">
-              <Check className="h-4 w-4 text-green-300" />
-              <span>Portfolio Allocation</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Check className="h-4 w-4 text-green-300" />
-              <span>Personalized Recommendations</span>
-            </div>
+          </div>
+
+          {/* Credibility */}
+          <div className="bg-yellow-400/15 border border-yellow-300/40 rounded-lg p-4 mb-6 max-w-2xl mx-auto">
+            <p className="text-yellow-100 text-sm font-medium mb-1">
+              <strong>Already trusted by 500+ investors</strong>
+            </p>
+            <p className="text-yellow-200 text-sm">
+              Join people who stopped guessing and started investing with confidence
+            </p>
+          </div>
+          
+          {/* Primary CTA */}
+          <div className="flex justify-center mb-6">
+            <button 
+              onClick={() => document.getElementById('form-section')?.scrollIntoView({ behavior: 'smooth' })}
+              className="bg-yellow-400 text-black px-8 py-4 rounded-lg text-lg font-bold hover:bg-yellow-300 transition-colors shadow-lg transform hover:scale-105"
+              data-testid="button-get-report"
+            >
+              Get My Personal Investment Analysis
+            </button>
           </div>
           
           <div className="flex justify-center">
             <p className="text-blue-100 text-sm">
-              ⚡ Takes 2 minutes • 📧 Delivered instantly
+              ⚡ 2-minute setup • 📧 Instant delivery • 💯 Personalized to your portfolio
             </p>
           </div>
         </div>
